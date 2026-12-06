@@ -213,6 +213,10 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
 .btn-link[hidden]{display:none}
 .meta{margin:0;font-size:13px;color:var(--suave);text-align:center}
 .copia textarea{min-height:220px}
+.det{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;margin:0;font-size:16px}
+.det dt{color:var(--suave)}
+.det dd{margin:0;color:var(--tit);font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
+.det-acoes{display:grid;gap:8px}
 </style>
 <div class="rodape" id="rodape"><button class="nova" id="nova">+ Nova reserva</button></div>
 <div class="toast" id="toast" hidden role="status"><span></span><a hidden target="_blank" rel="noopener"></a><button type="button" hidden></button></div>
@@ -241,6 +245,15 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
     <button type="button" class="btn-link" id="fConf" hidden>Copiar confirmação para o cliente</button>
     <p class="meta" id="fMeta"></p>
   </form>
+</div>
+
+<div class="veu" id="veuDet" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="dNome">
+    <div class="sheet-top"><h3 id="dNome"></h3><button type="button" class="x" id="fecharDet" aria-label="Fechar">×</button></div>
+    <dl class="det" id="dInfo"></dl>
+    <div class="det-acoes" id="dAcoes"></div>
+    <p class="meta" id="dMeta"></p>
+  </div>
 </div>
 
 <div class="veu" id="veuConf" hidden>
@@ -402,18 +415,16 @@ function renderFita(centrar) {
 function centralizar(suave) { const f = $("#fita"), c = f.querySelector(".chip.on"); if (!c) return; f.scrollTo({ left: c.offsetLeft - (f.clientWidth - c.offsetWidth) / 2, behavior: suave ? "smooth" : "auto" }); }
 
 function linhaRes(r) {
-  const st = stDe(r), n = pes(r), wa = waLink(r.tel), id = esc(r.id);
-  const nome = gerencia() ? `<button class="nome" data-a="editar" aria-label="Editar reserva de ${esc(r.nome)}">${esc(r.nome)}</button>` : esc(r.nome);
-  const chegada = nivel >= 1 && (st === "confirmada" || st === "chegou") ? `<button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Marcar chegada"}</button>` : "";
+  const st = stDe(r), n = pes(r), id = esc(r.id);
+  const info = [r.mesa ? esc(r.mesa) : "", pl(n, "pessoa", "pessoas")].filter(Boolean).join(" · ");
+  const chegada = nivel >= 1 && (st === "confirmada" || st === "chegou") ? `<div class="racoes"><button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Marcar chegada"}</button></div>` : "";
   return `<article class="res st-${st}" data-id="${id}">
   <div class="hora">${esc(String(r.hora || "").slice(0, 5))}</div>
   <div>
-    <h4>${nome}</h4>
-    <p class="linha">${pl(n, "pessoa", "pessoas")}${r.mesa ? " · " + esc(r.mesa) : ""}${r.tel ? ` · <span class="tel">${esc(r.tel)}</span>` : ""}</p>
+    <h4><button class="nome" data-a="abrir" aria-label="Ver a reserva de ${esc(r.nome)}">${esc(r.nome)}</button></h4>
+    <p class="linha">${info}</p>
     <div class="tags">${r.ocasiao ? `<span class="tag">${esc(r.ocasiao)}</span>` : ""}${st === "cancelada" || st === "naoveio" ? `<span class="tag ${st}">${ST[st]}</span>` : ""}</div>
-    ${r.obs ? `<p class="obs">${esc(r.obs)}</p>` : ""}
-    ${nomeDe(r.criadoPor) ? `<p class="quem">Lançada por ${esc(nomeDe(r.criadoPor))}</p>` : ""}
-    <div class="racoes">${chegada}${wa ? `<a class="mini" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
+    ${chegada}
   </div></article>`;
 }
 
@@ -603,7 +614,47 @@ $("#veu").addEventListener("click", e => { if (e.target.id === "veu") fechar(); 
 const fechaCopia = () => { $("#veuCopia").hidden = true; if ($("#veu").hidden) document.body.classList.remove("trava"); };
 $("#fecharCopia").addEventListener("click", fechaCopia);
 $("#veuCopia").addEventListener("click", e => { if (e.target.id === "veuCopia") fechaCopia(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#veuCopia").hidden) fechaCopia(); else if (!$("#veuConf").hidden) fechaConf(); else if (!$("#veu").hidden) fechar(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#veuCopia").hidden) fechaCopia(); else if (!$("#veuConf").hidden) fechaConf(); else if (!$("#veuDet").hidden) fechaDet(); else if (!$("#veu").hidden) fechar(); } });
+
+/* ---------- ficha da reserva (todos veem; a gerência edita) ---------- */
+let detId = null;
+function abrirDet(r) {
+  detId = r.id;
+  const st = stDe(r), d = parse(r.data), wa = waLink(r.tel);
+  $("#dNome").textContent = r.nome || "";
+  const linhas = [
+    ["Quando", `${cap(SEM[d.getDay()])}, ${ddmm(r.data)}, às ${horaTxt(r.hora)}`],
+    ["Pessoas", pl(pes(r), "pessoa", "pessoas")],
+    ["Local", r.mesa],
+    ["Ocasião", r.ocasiao],
+    ["WhatsApp", r.tel],
+    ["Observações", r.obs],
+    ["Situação", ST[st]]
+  ].filter(x => x[1]);
+  $("#dInfo").innerHTML = linhas.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  let a = "";
+  if (gerencia()) a += '<button type="button" class="btn" data-d="editar">Editar reserva</button>';
+  if (nivel >= 1 && (st === "confirmada" || st === "chegou")) a += `<button type="button" class="btn-link" data-d="chegou">${st === "chegou" ? "Desmarcar chegada" : "Marcar chegada"}</button>`;
+  if (gerencia()) a += '<button type="button" class="btn-link" data-d="conf">Copiar confirmação para o cliente</button>';
+  if (wa) a += `<a class="btn-link" href="${esc(wa)}" target="_blank" rel="noopener">Abrir conversa no WhatsApp</a>`;
+  $("#dAcoes").innerHTML = a;
+  $("#dMeta").textContent = historico(r);
+  $("#veuDet").hidden = false; document.body.classList.add("trava");
+}
+const fechaDet = () => { $("#veuDet").hidden = true; detId = null; if ($("#veu").hidden && $("#veuConf").hidden && $("#veuCopia").hidden) document.body.classList.remove("trava"); };
+$("#fecharDet").addEventListener("click", fechaDet);
+$("#veuDet").addEventListener("click", e => {
+  if (e.target.id === "veuDet") return fechaDet();
+  const b = e.target.closest("[data-d]"); if (!b) return;
+  const r = reservas.find(x => x.id === detId); if (!r) return fechaDet();
+  if (b.dataset.d === "editar") { fechaDet(); abrir(r); }
+  else if (b.dataset.d === "conf") copiar(confirmacao(r));
+  else if (b.dataset.d === "chegou" && !ocupados.has(r.id)) {
+    ocupados.add(r.id); fechaDet();
+    updateDoc(doc(COL, r.id), { status: stDe(r) === "chegou" ? "confirmada" : "chegou", atualizadoEm: Date.now(), atualizadoPor: eu.email })
+      .catch(err => toast(msgErro(err))).finally(() => { ocupados.delete(r.id); render(); });
+  }
+});
 
 /* ---------- confirmação para o cliente ---------- */
 function abreConf(r) {
@@ -655,7 +706,7 @@ document.querySelector("main").addEventListener("click", e => {
   const irB = e.target.closest("[data-ir]"); if (irB) { $("#q").value = ""; ir(irB.dataset.ir); window.scrollTo({ top: 0 }); return; }
   const b = e.target.closest("[data-a]"); if (!b) return;
   const art = b.closest(".res"), r = reservas.find(x => x.id === art.dataset.id); if (!r) return;
-  if (b.dataset.a === "editar") return abrir(r);
+  if (b.dataset.a === "abrir") return abrirDet(r);
   if (b.dataset.a === "chegou" && !ocupados.has(r.id)) {
     ocupados.add(r.id); b.disabled = true;
     updateDoc(doc(COL, r.id), { status: stDe(r) === "chegou" ? "confirmada" : "chegou", atualizadoEm: Date.now(), atualizadoPor: eu.email })
