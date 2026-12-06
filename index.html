@@ -36,15 +36,19 @@ button,input,textarea{font:inherit;color:inherit}
 
 <style>
 .capa{background:radial-gradient(120% 130% at 100% 0,#2b2e71 0,#1b1f3d 62%);color:#f3ebdd;padding-top:calc(18px + env(safe-area-inset-top))}
-.topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.kicker{font:700 12px/1.4 var(--fs);letter-spacing:.24em;color:#d9c08a;margin:0 0 6px;text-transform:uppercase}
-h1{font:500 clamp(30px,8vw,44px)/1.05 var(--fd);margin:0;color:#f3ebdd;text-wrap:balance}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kicker{font:700 12px/1.4 var(--fs);letter-spacing:.24em;color:#d9c08a;margin:0;text-transform:uppercase}
+h1{font:500 clamp(27px,7.4vw,44px)/1.1 var(--fd);margin:6px 0 0;color:#f3ebdd;white-space:nowrap}
 .sync{display:flex;align-items:center;gap:8px;font-size:13px;color:#d8d3c8;white-space:nowrap;padding-top:2px}
 .sync i{width:8px;height:8px;border-radius:50%;background:#a9a397;flex:none}
 .sync.ok i{background:#d9c08a;animation:pulso 2.4s infinite}
 .sync.erro i{background:#e8999d}
 @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(217,192,138,.6)}70%,100%{box-shadow:0 0 0 8px rgba(217,192,138,0)}}
-.busca{margin-top:16px}
+.ferramentas{display:flex;gap:10px;align-items:center;margin-top:14px}
+.busca{flex:1}
+.modos{flex:none;display:flex;padding:3px;border-radius:999px;border:1px solid rgba(189,159,96,.4);background:rgba(255,255,255,.07)}
+.modos button{min-height:40px;min-width:56px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#d8d3c8;font-weight:700;font-size:15px;cursor:pointer}
+.modos button.on{background:#f3ebdd;color:#1b1f3d}
 .busca input{width:100%;height:46px;border-radius:999px;border:1px solid rgba(189,159,96,.4);background:rgba(255,255,255,.07);color:#f3ebdd;padding:0 18px;font-size:16px}
 .busca input::placeholder{color:#a9a397}
 .fita{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px max(18px,env(safe-area-inset-left)) 18px;scrollbar-width:none;max-width:1000px;margin:auto}
@@ -62,10 +66,14 @@ h1{font:500 clamp(30px,8vw,44px)/1.05 var(--fd);margin:0;color:#f3ebdd;text-wrap
 <header class="capa">
   <div class="in">
     <div class="topo">
-      <div><p class="kicker">Bar Hebling · Jundiaí</p><h1>Agenda de reservas</h1></div>
+      <p class="kicker">Bar Hebling · Jundiaí</p>
       <div class="sync" id="sync" role="status"><i></i><span>Conectando…</span></div>
     </div>
-    <div class="busca"><input id="q" type="search" placeholder="Buscar por nome, telefone ou mesa" autocomplete="off" aria-label="Buscar reservas"></div>
+    <h1>Agenda de reservas</h1>
+    <div class="ferramentas">
+      <div class="modos" role="tablist" aria-label="Ver a agenda por"><button type="button" role="tab" data-m="dia" aria-selected="true" class="on">Dia</button><button type="button" role="tab" data-m="mes" aria-selected="false">Mês</button></div>
+      <div class="busca"><input id="q" type="search" placeholder="Buscar reserva" autocomplete="off" aria-label="Buscar reservas por nome, telefone ou mesa"></div>
+    </div>
   </div>
   <div class="fita" id="fita" role="listbox" aria-label="Dias da agenda" tabindex="0"></div>
 </header>
@@ -115,6 +123,20 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
 .vazio p{margin:0 0 6px}
 .vazio .t{font:italic 400 22px/1.3 var(--fd);color:var(--tit)}
 .dtit{display:block;width:100%;text-align:left;background:none;border:0;padding:18px 0 4px;cursor:pointer;font:500 19px/1.2 var(--fd);color:var(--tit)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:16px}
+.cal .ds{font-size:13px;color:var(--suave);text-align:center;padding:2px 0 4px}
+.cal button{min-height:60px;border-radius:12px;border:1px solid var(--borda);background:var(--card);display:grid;align-content:start;justify-items:center;gap:2px;padding:7px 1px;cursor:pointer;color:var(--tit)}
+.cal button b{font:500 17px/1.1 var(--fd);font-variant-numeric:tabular-nums}
+.cal button .cn{font-size:13px;color:var(--ourot);display:flex;align-items:center;gap:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cal button.tem{background:var(--tag);border-color:transparent}
+.cal button.hj{border:2px solid #bd9f60}
+.cal button.fx{opacity:.45}
+.mdia{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 10px;width:100%;text-align:left;background:none;border:0;padding:18px 0 6px;cursor:pointer;font:500 19px/1.2 var(--fd);color:var(--tit)}
+.mdia small{font:600 13px/1.4 var(--fs);color:var(--ourot)}
+.mlin{display:grid;grid-template-columns:58px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--borda);font-size:15px;color:var(--corpo)}
+.mlin b{font:500 18px/1.2 var(--fd);color:var(--ourot);font-variant-numeric:tabular-nums}
+.mlin strong{font-weight:600;color:var(--tit)}
+.mlin.off{opacity:.55}.mlin.off strong{text-decoration:line-through}
 .sair{text-align:center;margin:36px 0 0;color:var(--suave);font-size:14px}
 .quem{margin:6px 0 0;font-size:13px;color:var(--suave)}
 .dtit small{font:600 13px var(--fs);color:var(--ourot);margin-left:8px}
@@ -134,6 +156,18 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
     </div>
     <div class="filete"></div>
     <div id="lista"><div class="vazio"><p class="t">Abrindo a agenda…</p></div></div>
+  </section>
+  <section id="mes" hidden>
+    <div class="dia-top">
+      <button class="nav" id="mAnt" aria-label="Mês anterior">‹</button>
+      <div><h2 id="mesNome">Mês</h2><p class="sub"><span id="mesSub"></span><button class="link" id="mesHoje" hidden>Voltar para este mês</button></p></div>
+      <button class="nav" id="mProx" aria-label="Próximo mês">›</button>
+    </div>
+    <div id="mesResumo"></div>
+    <div class="acoes-dia"><label class="pill"><input type="month" id="mesInput" aria-label="Escolher o mês"></label></div>
+    <div class="cal" id="cal"></div>
+    <div class="filete"></div>
+    <div id="mesLista"></div>
   </section>
   <section id="busca" hidden>
     <h2 style="text-align:left">Resultados da busca</h2>
@@ -175,7 +209,7 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
 .btn-sec{min-height:48px;border-radius:999px;border:1px solid var(--errado);color:var(--errado);background:transparent;font-weight:600;cursor:pointer;width:100%}
 .aviso{margin:0;padding:10px 14px;border-radius:12px;background:var(--tag);color:var(--ourot);font-size:14px;font-weight:600}
 .erro{margin:0;color:var(--errado);font-weight:600;font-size:15px}
-.btn-link{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--bordaf);color:var(--tit);font-weight:600;text-decoration:none}
+.btn-link{width:100%;background:transparent;font-size:15px;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--bordaf);color:var(--tit);font-weight:600;text-decoration:none}
 .btn-link[hidden]{display:none}
 .meta{margin:0;font-size:13px;color:var(--suave);text-align:center}
 .copia textarea{min-height:220px}
@@ -204,9 +238,18 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
     <p class="erro" id="fErro" hidden></p>
     <button class="btn" type="submit" id="salvar">Lançar reserva</button>
     <button class="btn-sec" type="button" id="excluir" hidden>Excluir reserva</button>
-    <a class="btn-link" id="fConf" target="_blank" rel="noopener" hidden>Reenviar confirmação pelo WhatsApp</a>
+    <button type="button" class="btn-link" id="fConf" hidden>Copiar confirmação para o cliente</button>
     <p class="meta" id="fMeta"></p>
   </form>
+</div>
+
+<div class="veu" id="veuConf" hidden>
+  <div class="sheet">
+    <div class="sheet-top"><h3>Reserva lançada</h3><button type="button" class="x" id="fecharConf" aria-label="Fechar">×</button></div>
+    <p class="legenda" style="margin:0">Copie a mensagem e cole na conversa do cliente.</p>
+    <label class="campo"><textarea id="txtConf" readonly rows="9"></textarea></label>
+    <button type="button" class="btn" id="copiarConf">Copiar confirmação</button>
+  </div>
 </div>
 
 <div class="veu" id="veuCopia" hidden>
@@ -303,6 +346,10 @@ const waNum = t => { let d = String(t || "").replace(/\D/g, ""); if (d.length ==
 const waLink = (t, texto) => { const n = waNum(t); return n ? "https://wa.me/" + n + (texto ? "?text=" + encodeURIComponent(texto) : "") : ""; };
 
 let hoje = ymd(new Date()), sel = hoje, base = hoje, nivel = 0, eu = null;
+let modo = "dia", mesSel = hoje.slice(0, 7);
+try { if (localStorage.getItem("hb-modo") === "mes") modo = "mes"; } catch (e) {}
+const fimMes = ym => { const [y, m] = ym.split("-").map(Number); return ymd(new Date(y, m, 0)); };
+const addMes = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); };
 let reservas = [], carregou = false, unsub = null, faixa = "", timer = null;
 let editando = null, ocSel = "", stSel = "confirmada", confirmaDel = false;
 const ocupados = new Set();
@@ -318,7 +365,7 @@ function status(k) {
 }
 
 /* ---------- dados em tempo real ---------- */
-function faixaAtual() { const a = [addD(base, -14), sel].sort(), b = [addD(base, 90), sel].sort(); return [a[0], b[1]]; }
+function faixaAtual() { const a = [addD(base, -14), sel, mesSel + "-01"].sort(), b = [addD(base, 90), sel, fimMes(mesSel)].sort(); return [a[0], b[2]]; }
 function assinar() {
   if (!nivel) return;
   const [de, ate] = faixaAtual(), k = de + "|" + ate;
@@ -399,12 +446,42 @@ function renderBusca(q) {
   $("#resultados").innerHTML = h;
 }
 
+function renderMes() {
+  const [y, m] = mesSel.split("-").map(Number), ini = new Date(y, m - 1, 1), dias = new Date(y, m, 0).getDate();
+  const doMes = reservas.filter(r => String(r.data).slice(0, 7) === mesSel);
+  const at = doMes.filter(ativa), comRes = new Set(at.map(r => r.data)).size;
+  $("#mesNome").textContent = cap(MES[m - 1]) + (y !== parse(hoje).getFullYear() ? " de " + y : "");
+  $("#mesSub").textContent = mesSel === hoje.slice(0, 7) ? "Este mês" : "";
+  $("#mesHoje").hidden = mesSel === hoje.slice(0, 7);
+  $("#mesInput").value = mesSel;
+  $("#mesResumo").innerHTML = `<div class="stats"><div><b>${at.length}</b><span>${at.length === 1 ? "reserva" : "reservas"}</span></div><div><b>${soma(at)}</b><span>${soma(at) === 1 ? "pessoa" : "pessoas"}</span></div><div><b>${comRes}</b><span>${comRes === 1 ? "dia com reserva" : "dias com reserva"}</span></div></div>`;
+  let h = SEMC.map(d => `<span class="ds" aria-hidden="true">${d.charAt(0).toUpperCase()}</span>`).join("");
+  for (let i = 0; i < ini.getDay(); i++) h += "<span></span>";
+  for (let dd = 1; dd <= dias; dd++) {
+    const s = mesSel + "-" + pad(dd), a = doMes.filter(r => r.data === s && ativa(r)), p = soma(a), fx = FECHADO[s];
+    const lbl = `${dd} de ${MES[m - 1]}: ${fx ? "fechado" : pl(a.length, "reserva", "reservas") + ", " + pl(p, "pessoa", "pessoas")}`;
+    h += `<button type="button" class="${a.length ? "tem" : ""}${s === hoje ? " hj" : ""}${fx ? " fx" : ""}" data-dia="${s}" aria-label="${esc(lbl)}"><b>${dd}</b><span class="cn">${fx ? "" : p ? PES + p : ""}</span></button>`;
+  }
+  $("#cal").innerHTML = h;
+  const L = $("#mesLista");
+  if (!carregou) { L.innerHTML = '<div class="vazio"><p class="t">Abrindo a agenda…</p></div>'; return; }
+  if (!doMes.length) { L.innerHTML = '<div class="vazio"><p class="t">Nenhuma reserva neste mês.</p></div>'; return; }
+  const porDia = {}; doMes.forEach(r => (porDia[r.data] = porDia[r.data] || []).push(r));
+  L.innerHTML = Object.keys(porDia).sort().map(s => {
+    const lista = porDia[s].sort((a, b) => String(a.hora).localeCompare(String(b.hora))), a = lista.filter(ativa), d = parse(s);
+    return `<button type="button" class="mdia" data-dia="${esc(s)}">${cap(SEMC[d.getDay()])}, ${esc(ddmm(s))}<small>${pl(a.length, "reserva", "reservas")} · ${pl(soma(a), "pessoa", "pessoas")} · ver o dia ›</small></button>` +
+      lista.map(r => `<div class="mlin${ativa(r) ? "" : " off"}"><b>${esc(String(r.hora || "").slice(0, 5))}</b><span><strong>${esc(r.nome)}</strong> · ${pl(pes(r), "pessoa", "pessoas")}${r.mesa ? " · " + esc(r.mesa) : ""}${ativa(r) ? (stDe(r) === "chegou" ? " · chegou" : "") : " · " + ST[stDe(r)].toLowerCase()}</span></div>`).join("");
+  }).join("");
+}
+
 function render(centrar) {
   hoje = ymd(new Date());
-  renderFita(centrar);
   const q = $("#q").value.trim();
-  $("#dia").hidden = !!q; $("#busca").hidden = !q;
-  if (q) renderBusca(q); else renderDia();
+  document.querySelectorAll(".modos button").forEach(b => { const on = b.dataset.m === modo; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+  $("#fita").hidden = modo === "mes" && !q;
+  renderFita(centrar);
+  $("#dia").hidden = !!q || modo !== "dia"; $("#mes").hidden = !!q || modo !== "mes"; $("#busca").hidden = !q;
+  if (q) renderBusca(q); else if (modo === "mes") renderMes(); else renderDia();
   if (!$("#veu").hidden) avisoData();
 }
 function aplicaPerm() { $("#rodape").hidden = !gerencia(); $("#sair").hidden = !nivel; $("#quemSou").textContent = eu ? `Você entrou como ${eu.nome}.` : ""; }
@@ -472,7 +549,7 @@ function abrir(r) {
   ocSel = r ? String(r.ocasiao || "") : ""; stSel = r ? stDe(r) : "confirmada";
   $("#stWrap").hidden = !r; $("#excluir").hidden = !r; $("#excluir").textContent = "Excluir reserva";
   $("#salvar").textContent = r ? "Salvar alterações" : "Lançar reserva"; $("#fErro").hidden = true;
-  const conf = r && waLink(r.tel, confirmacao(r)); $("#fConf").hidden = !conf; if (conf) $("#fConf").href = conf;
+  $("#fConf").hidden = !r;
   $("#fMeta").textContent = r ? historico(r) : "";
   chips(); avisoData();
   $("#veu").hidden = false; document.body.classList.add("trava"); $("#form").scrollTop = 0;
@@ -502,11 +579,8 @@ $("#form").addEventListener("submit", ev => {
   setDoc(ref, d).catch(e => toast(msgErro(e)));
   fechar();
   if (ed) toast("Reserva atualizada.");
-  else {
-    const wa = waLink(d.tel, confirmacao(d));
-    toast("Reserva lançada.", wa ? { label: "Enviar confirmação", href: wa } : { label: "Copiar confirmação", fn: () => copiar(confirmacao(d)) });
-  }
-  if (d.data !== sel) ir(d.data);
+  else abreConf(d);
+  if (d.data !== sel && modo === "dia") ir(d.data);
 });
 $("#excluir").addEventListener("click", () => {
   const r = editando; if (!r || !gerencia()) return;
@@ -529,7 +603,42 @@ $("#veu").addEventListener("click", e => { if (e.target.id === "veu") fechar(); 
 const fechaCopia = () => { $("#veuCopia").hidden = true; if ($("#veu").hidden) document.body.classList.remove("trava"); };
 $("#fecharCopia").addEventListener("click", fechaCopia);
 $("#veuCopia").addEventListener("click", e => { if (e.target.id === "veuCopia") fechaCopia(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#veuCopia").hidden) fechaCopia(); else if (!$("#veu").hidden) fechar(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#veuCopia").hidden) fechaCopia(); else if (!$("#veuConf").hidden) fechaConf(); else if (!$("#veu").hidden) fechar(); } });
+
+/* ---------- confirmação para o cliente ---------- */
+function abreConf(r) {
+  $("#txtConf").value = confirmacao(r); $("#copiarConf").textContent = "Copiar confirmação";
+  $("#veuConf").hidden = false; document.body.classList.add("trava");
+}
+const fechaConf = () => { $("#veuConf").hidden = true; if ($("#veu").hidden && $("#veuCopia").hidden) document.body.classList.remove("trava"); };
+$("#copiarConf").addEventListener("click", () => {
+  const txt = $("#txtConf").value, ok = () => { $("#copiarConf").textContent = "Copiado ✓ É só colar no WhatsApp"; };
+  const manual = () => { const t = $("#txtConf"); t.focus(); t.select(); $("#copiarConf").textContent = "Selecionei o texto: copie e cole"; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => copiaAntiga(txt) ? ok() : manual());
+  else copiaAntiga(txt) ? ok() : manual();
+});
+$("#fecharConf").addEventListener("click", fechaConf);
+$("#veuConf").addEventListener("click", e => { if (e.target.id === "veuConf") fechaConf(); });
+$("#fConf").addEventListener("click", () => { if (editando) copiar(confirmacao(editando)); });
+
+/* ---------- visão por mês ---------- */
+document.querySelector(".modos").addEventListener("click", e => {
+  const b = e.target.closest("[data-m]"); if (!b || b.dataset.m === modo) return;
+  modo = b.dataset.m; try { localStorage.setItem("hb-modo", modo); } catch (err) {}
+  $("#q").value = "";
+  if (modo === "mes") mesSel = sel.slice(0, 7);
+  assinar(); render(true); window.scrollTo({ top: 0 });
+});
+const irMes = ym => { if (!/^\d{4}-\d{2}$/.test(ym || "")) return; mesSel = ym; assinar(); render(); };
+$("#mAnt").addEventListener("click", () => irMes(addMes(mesSel, -1)));
+$("#mProx").addEventListener("click", () => irMes(addMes(mesSel, 1)));
+$("#mesHoje").addEventListener("click", () => irMes(ymd(new Date()).slice(0, 7)));
+$("#mesInput").addEventListener("change", e => irMes(e.target.value));
+$("#mes").addEventListener("click", e => {
+  const b = e.target.closest("[data-dia]"); if (!b) return;
+  modo = "dia"; try { localStorage.setItem("hb-modo", modo); } catch (err) {}
+  ir(b.dataset.dia, true); window.scrollTo({ top: 0 });
+});
 
 /* ---------- navegação e lista ---------- */
 $("#nova").addEventListener("click", () => abrir(null));
