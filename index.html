@@ -438,7 +438,7 @@ function centralizar(suave) { const f = $("#fita"), c = f.querySelector(".chip.o
 function linhaRes(r) {
   const st = stDe(r), n = pes(r), id = esc(r.id);
   const info = [r.mesa ? esc(r.mesa) : "", pl(n, "pessoa", "pessoas")].filter(Boolean).join(" · ");
-  const chegada = nivel >= 1 && (st === "confirmada" || st === "chegou") ? `<div class="racoes"><button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Marcar chegada"}</button></div>` : "";
+  const chegada = nivel >= 1 && (st === "confirmada" || st === "chegou") ? `<div class="racoes"><button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Cliente chegou"}</button></div>` : "";
   return `<article class="res st-${st}" data-id="${id}">
   <div class="hora">${esc(String(r.hora || "").slice(0, 5))}</div>
   <div>
@@ -663,7 +663,7 @@ function abrirDet(r) {
   $("#dInfo").innerHTML = linhas.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   let a = "";
   if (gerencia()) a += '<button type="button" class="btn" data-d="editar">Editar reserva</button>';
-  if (nivel >= 1 && (st === "confirmada" || st === "chegou")) a += `<button type="button" class="btn-link" data-d="chegou">${st === "chegou" ? "Desmarcar chegada" : "Marcar chegada"}</button>`;
+  if (nivel >= 1 && (st === "confirmada" || st === "chegou")) a += `<button type="button" class="btn-link" data-d="chegou">${st === "chegou" ? "Desmarcar chegada" : "Cliente chegou"}</button>`;
   if (gerencia()) a += '<button type="button" class="btn-link" data-d="conf">Copiar confirmação para o cliente</button>';
   if (wa) a += `<a class="btn-link" href="${esc(wa)}" target="_blank" rel="noopener">Abrir conversa no WhatsApp</a>`;
   $("#dAcoes").innerHTML = a;
