@@ -9,11 +9,14 @@ service cloud.firestore {
         'leticia@agenda-bar-hebling.app'
       ];
     }
+    function adriana() {
+      return request.auth != null && request.auth.token.email == 'gerencia@agenda-bar-hebling.app';
+    }
     function equipe() {
       return request.auth != null && (request.auth.token.email == 'equipe@agenda-bar-hebling.app' || gerencia());
     }
     function valida(d) {
-      return d.keys().hasOnly(['nome', 'tel', 'data', 'hora', 'pessoas', 'mesa', 'ocasiao', 'obs', 'status', 'criadoEm', 'atualizadoEm', 'criadoPor', 'atualizadoPor'])
+      return d.keys().hasOnly(['nome', 'data', 'hora', 'pessoas', 'mesa', 'ocasiao', 'obs', 'status', 'criadoEm', 'atualizadoEm', 'criadoPor', 'atualizadoPor', 'temTel'])
         && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 80
         && d.data is string && d.data.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.hora is string && d.hora.matches('^[0-9]{2}:[0-9]{2}$')
@@ -21,6 +24,17 @@ service cloud.firestore {
         && d.status in ['confirmada', 'chegou', 'naoveio', 'cancelada']
         && d.criadoPor is string
         && d.atualizadoPor == request.auth.token.email;
+    }
+
+    // Telefones dos clientes: a gerência grava, só a Adriana lê.
+    match /contatos/{id} {
+      allow read: if adriana();
+      allow create, update: if gerencia()
+        && request.resource.data.keys().hasOnly(['tel', 'nome', 'data', 'atualizadoEm', 'atualizadoPor'])
+        && request.resource.data.get('tel', '') is string
+        && request.resource.data.get('tel', '').size() <= 30
+        && request.resource.data.atualizadoPor == request.auth.token.email;
+      allow delete: if adriana();
     }
 
     match /reservas/{id} {

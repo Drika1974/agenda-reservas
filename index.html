@@ -225,7 +225,7 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
   <form class="sheet" id="form" novalidate aria-labelledby="fTit">
     <div class="sheet-top"><h3 id="fTit">Nova reserva</h3><button type="button" class="x" id="fechar" aria-label="Fechar">×</button></div>
     <label class="campo">Nome do cliente<input id="fNome" autocomplete="off" placeholder="Nome e sobrenome"></label>
-    <label class="campo"><span>WhatsApp <em>(opcional)</em></span><input id="fTel" type="tel" inputmode="tel" autocomplete="off" placeholder="(11) 99999-9999"></label>
+    <label class="campo"><span>WhatsApp do cliente <em>(opcional · só a Adriana vê)</em></span><input id="fTel" type="tel" inputmode="tel" autocomplete="off" placeholder="(11) 99999-9999"></label>
     <div class="dupla">
       <label class="campo">Data<input id="fData" type="date"></label>
       <label class="campo">Horário<input id="fHora" type="time"></label>
@@ -306,7 +306,7 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, where, onSnapshot, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, where, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 /* Configuração do projeto Firebase (não é segredo: a proteção está nas regras do banco). */
 const CONFIG = {"apiKey":"AIzaSyAXIm7vNdwuZxFcSd8H08F5wrGOwf6Ig7k","authDomain":"agenda-bar-hebling.firebaseapp.com","projectId":"agenda-bar-hebling","storageBucket":"agenda-bar-hebling.firebasestorage.app","messagingSenderId":"941836764735","appId":"1:941836764735:web:e68bd419f911b604309a8a"};
@@ -328,6 +328,9 @@ let fs;
 try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
 catch (e) { fs = getFirestore(app); }
 const COL = collection(fs, "reservas");
+/* Telefones dos clientes: ficam em "contatos", que só o login da Adriana lê (ver firestore.rules). */
+const COLC = collection(fs, "contatos");
+const EMAIL_ADRIANA = "gerencia@agenda-bar-hebling.app";
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -363,11 +366,14 @@ let modo = "dia", mesSel = hoje.slice(0, 7);
 try { if (localStorage.getItem("hb-modo") === "mes") modo = "mes"; } catch (e) {}
 const fimMes = ym => { const [y, m] = ym.split("-").map(Number); return ymd(new Date(y, m, 0)); };
 const addMes = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + "-" + pad(d.getMonth() + 1); };
-let reservas = [], carregou = false, unsub = null, faixa = "", timer = null;
-let editando = null, ocSel = "", stSel = "confirmada", confirmaDel = false;
+let reservas = [], carregou = false, unsub = null, faixa = "", timer = null, contatos = {}, unsubC = null;
+const migrados = new Set();
+let editando = null, ocSel = "", stSel = "confirmada", confirmaDel = false, telAberto = "";
 const ocupados = new Set();
 const F = { nome: $("#fNome"), tel: $("#fTel"), data: $("#fData"), hora: $("#fHora"), pes: $("#fPes"), mesa: $("#fMesa"), obs: $("#fObs") };
 const gerencia = () => nivel === 2;
+const souAdriana = () => !!eu && eu.email === EMAIL_ADRIANA;
+const telDe = r => souAdriana() ? (contatos[r.id] || r.tel || "") : "";
 
 const doDia = s => reservas.filter(r => r.data === s).sort((a, b) => String(a.hora || "").localeCompare(String(b.hora || "")) || String(a.nome || "").localeCompare(String(b.nome || "")));
 
@@ -387,9 +393,13 @@ function assinar() {
   faixa = k; status("");
   clearTimeout(timer);
   timer = setTimeout(() => status("lento"), 10000);
+  if (unsubC) { unsubC(); unsubC = null; }
+  if (souAdriana()) unsubC = onSnapshot(query(COLC, where("data", ">=", de), where("data", "<=", ate)), snap => {
+    contatos = {}; snap.docs.forEach(d => { const t = d.data().tel; if (t) contatos[d.id] = t; }); render();
+  }, () => {});
   unsub = onSnapshot(query(COL, where("data", ">=", de), where("data", "<=", ate)), { includeMetadataChanges: true }, snap => {
     reservas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-    carregou = true;
+    carregou = true; migrar();
     if (!snap.metadata.fromCache) { clearTimeout(timer); status("ok"); }
     render();
   }, err => {
@@ -398,7 +408,18 @@ function assinar() {
     render();
   });
 }
-function parar() { if (unsub) unsub(); unsub = null; faixa = ""; reservas = []; carregou = false; }
+function parar() { if (unsub) unsub(); if (unsubC) unsubC(); unsub = null; unsubC = null; faixa = ""; reservas = []; contatos = {}; carregou = false; }
+/* Reservas antigas tinham o telefone junto: passa para "contatos" e tira da reserva. */
+function migrar() {
+  if (!gerencia()) return;
+  reservas.filter(r => r.tel && !migrados.has(r.id)).forEach(r => {
+    migrados.add(r.id);
+    const agora = Date.now();
+    setDoc(doc(COLC, r.id), { tel: String(r.tel), nome: String(r.nome || ""), data: r.data, atualizadoEm: agora, atualizadoPor: eu.email }, { merge: true })
+      .then(() => updateDoc(doc(COL, r.id), { tel: deleteField(), temTel: true, atualizadoPor: eu.email, atualizadoEm: agora }))
+      .catch(() => migrados.delete(r.id));
+  });
+}
 
 /* ---------- desenho ---------- */
 function renderFita(centrar) {
@@ -448,7 +469,7 @@ function renderDia() {
 
 function renderBusca(q) {
   const t = norm(q.trim()), dig = q.replace(/\D/g, "");
-  const rs = reservas.filter(r => norm(r.nome).includes(t) || norm(r.mesa).includes(t) || norm(r.obs).includes(t) || (dig.length >= 3 && String(r.tel || "").replace(/\D/g, "").includes(dig)))
+  const rs = reservas.filter(r => norm(r.nome).includes(t) || norm(r.mesa).includes(t) || norm(r.obs).includes(t) || (dig.length >= 3 && telDe(r).replace(/\D/g, "").includes(dig)))
     .sort((a, b) => String(a.data).localeCompare(String(b.data)) || String(a.hora).localeCompare(String(b.hora)));
   const [de, ate] = faixaAtual();
   $("#buscaInfo").textContent = (rs.length ? pl(rs.length, "reserva encontrada", "reservas encontradas") : "Nenhuma reserva encontrada") + ` · busca de ${ddmm(de)} a ${ddmm(ate)}`;
@@ -555,7 +576,8 @@ function avisoData() {
 function abrir(r) {
   editando = r || null; confirmaDel = false; $("#toast").hidden = true;
   $("#fTit").textContent = r ? "Editar reserva" : "Nova reserva";
-  F.nome.value = r ? r.nome || "" : ""; F.tel.value = r ? r.tel || "" : ""; F.data.value = r ? r.data : sel; F.hora.value = r ? String(r.hora || "").slice(0, 5) : "20:00";
+  F.nome.value = r ? r.nome || "" : ""; F.tel.value = r ? telDe(r) : ""; telAberto = F.tel.value;
+  F.tel.placeholder = r && r.temTel && !souAdriana() ? "Telefone já guardado. Digite só para trocar." : "(11) 99999-9999"; F.data.value = r ? r.data : sel; F.hora.value = r ? String(r.hora || "").slice(0, 5) : "20:00";
   F.pes.value = r ? pes(r) || 1 : 2; F.mesa.value = r ? r.mesa || "" : ""; F.obs.value = r ? r.obs || "" : "";
   ocSel = r ? String(r.ocasiao || "") : ""; stSel = r ? stDe(r) : "confirmada";
   $("#stWrap").hidden = !r; $("#excluir").hidden = !r; $("#excluir").textContent = "Excluir reserva";
@@ -578,7 +600,8 @@ function erroForm(m) { const e = $("#fErro"); e.textContent = m; e.hidden = fals
 
 $("#form").addEventListener("submit", ev => {
   ev.preventDefault(); if (!gerencia()) return;
-  const d = { nome: F.nome.value.trim().slice(0, 80), tel: F.tel.value.trim().slice(0, 30), data: F.data.value, hora: String(F.hora.value).slice(0, 5), pessoas: Math.min(999, parseInt(F.pes.value, 10) || 0), mesa: F.mesa.value.trim().slice(0, 40), ocasiao: ocSel.slice(0, 40), obs: F.obs.value.trim().slice(0, 500), status: stSel };
+  const tel = F.tel.value.trim().slice(0, 30);
+  const d = { nome: F.nome.value.trim().slice(0, 80), data: F.data.value, hora: String(F.hora.value).slice(0, 5), pessoas: Math.min(999, parseInt(F.pes.value, 10) || 0), mesa: F.mesa.value.trim().slice(0, 40), ocasiao: ocSel.slice(0, 40), obs: F.obs.value.trim().slice(0, 500), status: stSel };
   if (!d.nome) return erroForm("Escreva o nome do cliente.");
   if (!okData(d.data)) return erroForm("Escolha a data da reserva.");
   if (!/^\d{2}:\d{2}$/.test(d.hora)) return erroForm("Escolha o horário.");
@@ -587,7 +610,13 @@ $("#form").addEventListener("submit", ev => {
   d.criadoEm = ed && ed.criadoEm ? ed.criadoEm : agora; d.atualizadoEm = agora;
   d.criadoPor = ed ? String(ed.criadoPor || "") : eu.email; d.atualizadoPor = eu.email;
   const ref = ed ? doc(COL, ed.id) : doc(COL);
+  const apagaTel = !!ed && souAdriana() && !tel && telAberto !== "";
+  d.temTel = tel ? true : (ed && !apagaTel ? !!(ed.temTel || ed.tel) : false);
   setDoc(ref, d).catch(e => toast(msgErro(e)));
+  const cref = doc(COLC, ref.id), base = { nome: d.nome, data: d.data, atualizadoEm: agora, atualizadoPor: eu.email };
+  if (tel) setDoc(cref, { ...base, tel }, { merge: true }).catch(e => toast(msgErro(e)));
+  else if (apagaTel) deleteDoc(cref).catch(e => toast(msgErro(e)));
+  else if (d.temTel) setDoc(cref, base, { merge: true }).catch(() => {});
   fechar();
   if (ed) toast("Reserva atualizada.");
   else abreConf(d);
@@ -599,7 +628,7 @@ $("#excluir").addEventListener("click", () => {
   const { id, ...corpo } = r;
   deleteDoc(doc(COL, id)).catch(e => toast(msgErro(e)));
   fechar();
-  toast("Reserva excluída.", { label: "Desfazer", fn: () => { setDoc(doc(COL, id), { ...corpo, criadoPor: String(corpo.criadoPor || ""), atualizadoPor: eu.email, atualizadoEm: Date.now() }).catch(e => toast(msgErro(e))); toast("Reserva de volta na agenda."); } });
+  toast("Reserva excluída.", { label: "Desfazer", fn: () => { setDoc(doc(COL, id), (({ tel, ...resto }) => ({ ...resto, temTel: !!(resto.temTel || tel), criadoPor: String(resto.criadoPor || ""), atualizadoPor: eu.email, atualizadoEm: Date.now() }))(corpo)).catch(e => toast(msgErro(e))); toast("Reserva de volta na agenda."); } });
 });
 $("#cHora").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (b) { F.hora.value = b.dataset.h; chips(); } });
 $("#cOc").addEventListener("click", e => { const b = e.target.closest("[data-o]"); if (b) { ocSel = ocSel === b.dataset.o ? "" : b.dataset.o; chips(); } });
@@ -620,14 +649,14 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#v
 let detId = null;
 function abrirDet(r) {
   detId = r.id;
-  const st = stDe(r), d = parse(r.data), wa = waLink(r.tel);
+  const st = stDe(r), d = parse(r.data), tel = telDe(r), wa = waLink(tel);
   $("#dNome").textContent = r.nome || "";
   const linhas = [
     ["Quando", `${cap(SEM[d.getDay()])}, ${ddmm(r.data)}, às ${horaTxt(r.hora)}`],
     ["Pessoas", pl(pes(r), "pessoa", "pessoas")],
     ["Local", r.mesa],
     ["Ocasião", r.ocasiao],
-    ["WhatsApp", r.tel],
+    ["WhatsApp", tel],
     ["Observações", r.obs],
     ["Situação", ST[st]]
   ].filter(x => x[1]);
