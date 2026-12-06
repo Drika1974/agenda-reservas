@@ -5,8 +5,8 @@ App de reservas de mesa do Bar Hebling (Jundiaí). A gerência lança as reserva
 - **Tela:** `index.html` (página única, sem build).
 - **Dados:** Firebase Firestore, projeto `agenda-bar-hebling`. Coleção `reservas` (sem telefone) e coleção `contatos` (telefone do cliente, mesmo ID da reserva): a gerência grava, só o login da Adriana (`gerencia@`) lê. Os contatos não são apagados, para o contato pós-visita.
 - **Acesso:** logins internos no Firebase Authentication (e-mail/senha). Na entrada a pessoa escolhe quem é e digita o próprio código (a senha):
-  - Equipe (`equipe@agenda-bar-hebling.app`) – um código para todo o salão: vê a agenda e marca chegada.
-  - Gerência, um acesso por pessoa – lança, edita, exclui e marca chegada. Cada reserva mostra quem lançou e quem alterou por último:
+  - Equipe (`equipe@agenda-bar-hebling.app`) – um código para todo o salão: só consulta a agenda (não abre a ficha da reserva nem marca chegada).
+  - Gerência, um acesso por pessoa – lança, edita, exclui e marca "Cliente chegou". Cada reserva mostra quem lançou e quem alterou por último:
     - Adriana – `gerencia@agenda-bar-hebling.app`
     - Eder – `eder@agenda-bar-hebling.app`
     - Elizeu – `elizeu@agenda-bar-hebling.app`

@@ -436,11 +436,11 @@ function centralizar(suave) { const f = $("#fita"), c = f.querySelector(".chip.o
 function linhaRes(r) {
   const st = stDe(r), n = pes(r), id = esc(r.id);
   const info = [r.mesa ? esc(r.mesa) : "", pl(n, "pessoa", "pessoas")].filter(Boolean).join(" · ");
-  const chegada = nivel >= 1 && (st === "confirmada" || st === "chegou") ? `<div class="racoes"><button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Cliente chegou"}</button></div>` : "";
+  const chegada = gerencia() && (st === "confirmada" || st === "chegou") ? `<div class="racoes"><button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Cliente chegou"}</button></div>` : "";
   return `<article class="res st-${st}" data-id="${id}">
   <div class="hora">${esc(String(r.hora || "").slice(0, 5))}</div>
   <div>
-    <h4><button class="nome" data-a="abrir" aria-label="Ver a reserva de ${esc(r.nome)}">${esc(r.nome)}</button></h4>
+    <h4>${gerencia() ? `<button class="nome" data-a="abrir" aria-label="Ver a reserva de ${esc(r.nome)}">${esc(r.nome)}</button>` : esc(r.nome)}</h4>
     <p class="linha">${info}</p>
     <div class="tags">${r.ocasiao ? `<span class="tag">${esc(r.ocasiao)}</span>` : ""}${st === "cancelada" || st === "naoveio" ? `<span class="tag ${st}">${ST[st]}</span>` : ""}</div>
     ${chegada}
@@ -644,6 +644,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#v
 /* ---------- ficha da reserva (todos veem; a gerência edita) ---------- */
 let detId = null;
 function abrirDet(r) {
+  if (!gerencia()) return;
   detId = r.id;
   const st = stDe(r), d = parse(r.data), tel = telDe(r), wa = waLink(tel);
   $("#dNome").textContent = r.nome || "";
@@ -659,7 +660,7 @@ function abrirDet(r) {
   $("#dInfo").innerHTML = linhas.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
   let a = "";
   if (gerencia()) a += '<button type="button" class="btn" data-d="editar">Editar reserva</button>';
-  if (nivel >= 1 && (st === "confirmada" || st === "chegou")) a += `<button type="button" class="btn-link" data-d="chegou">${st === "chegou" ? "Desmarcar chegada" : "Cliente chegou"}</button>`;
+  if (st === "confirmada" || st === "chegou") a += `<button type="button" class="btn-link" data-d="chegou">${st === "chegou" ? "Desmarcar chegada" : "Cliente chegou"}</button>`;
   if (gerencia()) a += '<button type="button" class="btn-link" data-d="conf">Copiar confirmação para o cliente</button>';
   if (wa) a += `<a class="btn-link" href="${esc(wa)}" target="_blank" rel="noopener">Abrir conversa no WhatsApp</a>`;
   $("#dAcoes").innerHTML = a;
@@ -727,7 +728,7 @@ $("#q").addEventListener("input", () => render());
 $("#sair").addEventListener("click", () => signOut(auth));
 document.querySelector("main").addEventListener("click", e => {
   const irB = e.target.closest("[data-ir]"); if (irB) { $("#q").value = ""; ir(irB.dataset.ir); window.scrollTo({ top: 0 }); return; }
-  const b = e.target.closest("[data-a]"); if (!b) return;
+  const b = e.target.closest("[data-a]"); if (!b || !gerencia()) return;
   const art = b.closest(".res"), r = reservas.find(x => x.id === art.dataset.id); if (!r) return;
   if (b.dataset.a === "abrir") return abrirDet(r);
   if (b.dataset.a === "chegou" && !ocupados.has(r.id)) {
