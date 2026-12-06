@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Agenda de reservas</title>
+<meta name="theme-color" content="#1b1f3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Reservas">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;1,9..144,400&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: acolhedora e segura, como o caderno de reservas do balcão; legível de pé, no meio do serviço.
+   IDEA: a agenda física de reservas do bar, uma folha por dia, com filete dourado.
+   PICTURE: a folha do dia: horários grandes à esquerda, nome, pessoas e mesa ao lado; a fita de dias na capa.
+   COLOUR+TYPE: plataforma Hebling: azul-hebling na capa, papel/creme na folha, dourado só em filetes e números; Fraunces + Manrope.
+   LAYOUT: capa azul com título, busca e fita de dias; folha em uma coluna até 760px; botão fixo "Nova reserva". */
+:root{color-scheme:light dark;--bg:light-dark(#faf6ee,#1b1f3d);--card:light-dark(#fff,#242845);--ink:light-dark(#1a1a24,#f3ebdd);--tit:light-dark(#1b1f3d,#f3ebdd);--corpo:light-dark(#4a4756,#d8d3c8);--suave:light-dark(#6e6a78,#a9a397);--borda:light-dark(#eee6d6,rgba(189,159,96,.25));--bordaf:light-dark(#d9cfbb,rgba(189,159,96,.5));--ourot:light-dark(#7d6532,#d9c08a);--tag:light-dark(rgba(189,159,96,.16),rgba(189,159,96,.22));--certo:light-dark(#3d7a52,#8fc9a1);--errado:light-dark(#b4545a,#e8999d);--btn:light-dark(#1b1f3d,#d9c08a);--btnt:light-dark(#f3ebdd,#1b1f3d);--fd:"Fraunces",Georgia,serif;--fs:"Manrope",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fs);overflow-x:clip;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+body.trava{overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #bd9f60;outline-offset:2px}
+.in{max-width:760px;margin-inline:auto;padding-inline:max(18px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.capa{background:radial-gradient(120% 130% at 100% 0,#2b2e71 0,#1b1f3d 62%);color:#f3ebdd;padding-top:calc(18px + env(safe-area-inset-top))}
+.topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.kicker{font:700 12px/1.4 var(--fs);letter-spacing:.24em;color:#d9c08a;margin:0 0 6px;text-transform:uppercase}
+h1{font:500 clamp(30px,8vw,44px)/1.05 var(--fd);margin:0;color:#f3ebdd;text-wrap:balance}
+.sync{display:flex;align-items:center;gap:8px;font-size:13px;color:#d8d3c8;white-space:nowrap;padding-top:2px}
+.sync i{width:8px;height:8px;border-radius:50%;background:#a9a397;flex:none}
+.sync.ok i{background:#d9c08a;animation:pulso 2.4s infinite}
+.sync.erro i{background:#e8999d}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(217,192,138,.6)}70%,100%{box-shadow:0 0 0 8px rgba(217,192,138,0)}}
+.busca{margin-top:16px}
+.busca input{width:100%;height:46px;border-radius:999px;border:1px solid rgba(189,159,96,.4);background:rgba(255,255,255,.07);color:#f3ebdd;padding:0 18px;font-size:16px}
+.busca input::placeholder{color:#a9a397}
+.fita{position:relative;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:14px max(18px,env(safe-area-inset-left)) 18px;scrollbar-width:none;max-width:1000px;margin:auto}
+.fita::-webkit-scrollbar{display:none}
+.chip{flex:none;width:60px;min-height:84px;border-radius:14px;border:1px solid rgba(189,159,96,.3);background:rgba(255,255,255,.04);color:#f3ebdd;display:grid;justify-items:center;align-content:center;gap:1px;padding:8px 0;cursor:pointer;scroll-snap-align:center}
+.chip .cs{font-size:13px;color:#a9a397}
+.chip b{font:500 24px/1.1 var(--fd);font-variant-numeric:tabular-nums}
+.chip .cn{font-size:13px;color:#d9c08a;display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.hoje .cs{color:#d9c08a;font-weight:700}
+.chip.fx{opacity:.5}
+.chip.on{background:#f3ebdd;border-color:#f3ebdd;color:#1b1f3d;opacity:1}
+.chip.on .cs{color:#4a4756}.chip.on .cn{color:#7d6532}
+.mes{flex:none;align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:13px;font-weight:700;color:#bd9f60;padding:0 2px}
+</style>
+<header class="capa">
+  <div class="in">
+    <div class="topo">
+      <div><p class="kicker">Bar Hebling · Jundiaí</p><h1>Agenda de reservas</h1></div>
+      <div class="sync" id="sync" role="status"><i></i><span>Conectando…</span></div>
+    </div>
+    <div class="busca"><input id="q" type="search" placeholder="Buscar por nome, telefone ou mesa" autocomplete="off" aria-label="Buscar reservas"></div>
+  </div>
+  <div class="fita" id="fita" role="listbox" aria-label="Dias da agenda" tabindex="0"></div>
+</header>
+
+<style>
+.folha{padding-top:22px}
+.dia-top{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px}
+.nav{width:44px;height:44px;border-radius:999px;border:1px solid var(--borda);background:var(--card);font-size:22px;line-height:1;cursor:pointer;color:var(--tit)}
+h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-align:center;text-wrap:balance}
+.sub{margin:4px 0 0;text-align:center;color:var(--suave);font-size:14px;display:flex;justify-content:center;align-items:center;gap:8px;min-height:22px}
+.link{background:none;border:0;padding:10px 4px;margin:-10px 0;color:var(--ourot);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.nome{display:block;width:100%;background:none;border:0;padding:10px 0;margin:-10px 0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.nome::after{content:" ›";color:var(--ourot)}
+.fechado{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:var(--tag);color:var(--ourot);font-size:15px;font-weight:600;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 12px}
+.stats div{background:var(--card);border:1px solid var(--borda);border-radius:14px;padding:10px 12px}
+.stats b{display:block;font:500 30px/1.05 var(--fd);color:var(--tit);font-variant-numeric:tabular-nums}
+.stats span{font-size:13px;color:var(--suave)}
+.meter{height:8px;border-radius:999px;background:var(--tag);overflow:hidden}
+.meter i{display:block;height:100%;background:linear-gradient(90deg,#bd9f60,#d9c08a);border-radius:inherit;transition:width .4s}
+.legenda{font-size:13px;color:var(--suave);margin:6px 0 0}
+.acoes-dia{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pill{min-height:44px;border-radius:999px;border:1px solid var(--bordaf);background:transparent;padding:0 16px;font-weight:600;font-size:14px;cursor:pointer;color:var(--tit);display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.pill:disabled{opacity:.45;cursor:default}
+.pill input{border:0;background:transparent;font-size:16px;min-height:42px;color:inherit;-webkit-appearance:none;appearance:none}
+.filete{height:1px;background:linear-gradient(90deg,#bd9f60,transparent);margin:24px 0 4px}
+.grupo h3{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px;font:500 20px/1.2 var(--fd);color:var(--tit);margin:20px 0 4px}
+.grupo h3 small{font:500 13px/1.4 var(--fs);color:var(--suave)}
+.res{display:grid;grid-template-columns:70px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--borda)}
+.hora{font:500 24px/1.15 var(--fd);color:var(--ourot);font-variant-numeric:tabular-nums;white-space:nowrap}
+.res h4{font:500 19px/1.25 var(--fd);margin:0;color:var(--tit);overflow-wrap:anywhere}
+.linha{margin:2px 0 0;color:var(--corpo);font-size:15px}
+.tel{color:var(--suave);font-size:14px;white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tags:empty{display:none}
+.tag{background:var(--tag);color:var(--ourot);border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.chegou{background:color-mix(in srgb,var(--certo) 16%,transparent);color:var(--certo)}
+.tag.cancelada,.tag.naoveio{background:color-mix(in srgb,var(--errado) 14%,transparent);color:var(--errado)}
+.obs{margin:8px 0 0;font-size:15px;color:var(--corpo);border-left:2px solid #bd9f60;padding-left:10px;overflow-wrap:anywhere;white-space:pre-line}
+.racoes:empty{display:none}
+.racoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.mini{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--borda);background:var(--card);font-size:14px;font-weight:600;color:var(--tit);cursor:pointer;display:inline-flex;align-items:center;text-decoration:none;white-space:nowrap}
+.mini.ok{background:var(--certo);border-color:var(--certo);color:var(--bg)}
+.res.st-cancelada,.res.st-naoveio{opacity:.55}
+.res.st-cancelada h4{text-decoration:line-through}
+.vazio{text-align:center;padding:34px 12px;color:var(--suave)}
+.vazio p{margin:0 0 6px}
+.vazio .t{font:italic 400 22px/1.3 var(--fd);color:var(--tit)}
+.dtit{display:block;width:100%;text-align:left;background:none;border:0;padding:18px 0 4px;cursor:pointer;font:500 19px/1.2 var(--fd);color:var(--tit)}
+.sair{text-align:center;margin:36px 0 0}
+.dtit small{font:600 13px var(--fs);color:var(--ourot);margin-left:8px}
+</style>
+<main class="in folha">
+  <section id="dia" aria-live="polite">
+    <div class="dia-top">
+      <button class="nav" id="ant" aria-label="Dia anterior">‹</button>
+      <div><h2 id="diaNome">Agenda</h2><p class="sub"><span id="diaSub"></span><button class="link" id="irHoje" hidden>Voltar para hoje</button></p></div>
+      <button class="nav" id="prox" aria-label="Próximo dia">›</button>
+    </div>
+    <p class="fechado" id="diaFx" hidden></p>
+    <div id="resumo"></div>
+    <div class="acoes-dia">
+      <button class="pill" id="copiarDia" aria-label="Copiar resumo do dia">Copiar resumo</button>
+      <label class="pill"><input type="date" id="outra" aria-label="Ir para outra data"></label>
+    </div>
+    <div class="filete"></div>
+    <div id="lista"><div class="vazio"><p class="t">Abrindo a agenda…</p></div></div>
+  </section>
+  <section id="busca" hidden>
+    <h2 style="text-align:left">Resultados da busca</h2>
+    <p class="legenda" id="buscaInfo"></p>
+    <div id="resultados"></div>
+  </section>
+  <p class="sair"><button class="link" id="sair" hidden>Trocar código de acesso</button></p>
+</main>
+
+<style>
+.rodape{position:fixed;inset:auto 0 0;padding:14px 18px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%);display:flex;justify-content:center;pointer-events:none;z-index:5}
+.nova{pointer-events:auto;width:min(100%,520px);min-height:56px;border:0;border-radius:999px;background:var(--btn);color:var(--btnt);font:700 16px var(--fs);box-shadow:0 18px 30px -16px rgba(27,31,61,.7);cursor:pointer}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom));width:min(calc(100% - 32px),520px);background:#1b1f3d;color:#f3ebdd;border:1px solid rgba(189,159,96,.4);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;z-index:30;font-size:15px}
+.toast[hidden]{display:none}
+.toast span{flex:1}
+.toast a,.toast button{flex:none;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;border:0;background:none;color:#d9c08a;font-weight:700;cursor:pointer;padding:0 6px}
+.veu{position:fixed;inset:0;background:rgba(10,12,28,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.veu[hidden]{display:none}
+.sheet{background:var(--bg);width:min(100%,560px);max-height:92dvh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px}
+@media(min-width:700px){.veu{align-items:center}.sheet{border-radius:18px}}
+.sheet-top{display:flex;justify-content:space-between;align-items:center}
+.sheet h3{font:500 26px/1.1 var(--fd);margin:0;color:var(--tit)}
+.x{width:44px;height:44px;border-radius:999px;border:1px solid var(--borda);background:var(--card);font-size:22px;cursor:pointer;color:var(--tit)}
+.campo{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--corpo)}
+.campo em{font-style:normal;font-weight:400;color:var(--suave)}
+.campo input,.campo textarea{width:100%;min-height:48px;border:1px solid var(--bordaf);border-radius:12px;background:var(--card);padding:10px 14px;font-size:16px;font-weight:400;color:var(--ink);display:block}
+.campo input[type=date],.campo input[type=time]{-webkit-appearance:none;appearance:none}
+.campo textarea{resize:vertical}
+.dupla{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.ch{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--bordaf);background:transparent;font-size:15px;font-weight:500;cursor:pointer;color:var(--tit);white-space:nowrap}
+.ch.on{background:var(--btn);color:var(--btnt);border-color:transparent}
+.stepper{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;gap:8px}
+.stepper button{min-height:48px;border-radius:12px;border:1px solid var(--bordaf);background:var(--card);font-size:22px;cursor:pointer;color:var(--tit)}
+.stepper input{text-align:center;font:500 22px var(--fd)}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.btn{min-height:54px;border:0;border-radius:999px;background:var(--btn);color:var(--btnt);font-weight:700;font-size:16px;cursor:pointer;width:100%}
+.btn:disabled{opacity:.6}
+.btn-sec{min-height:48px;border-radius:999px;border:1px solid var(--errado);color:var(--errado);background:transparent;font-weight:600;cursor:pointer;width:100%}
+.aviso{margin:0;padding:10px 14px;border-radius:12px;background:var(--tag);color:var(--ourot);font-size:14px;font-weight:600}
+.erro{margin:0;color:var(--errado);font-weight:600;font-size:15px}
+.btn-link{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid var(--bordaf);color:var(--tit);font-weight:600;text-decoration:none}
+.btn-link[hidden]{display:none}
+.meta{margin:0;font-size:13px;color:var(--suave);text-align:center}
+.copia textarea{min-height:220px}
+</style>
+<div class="rodape" id="rodape"><button class="nova" id="nova">+ Nova reserva</button></div>
+<div class="toast" id="toast" hidden role="status"><span></span><a hidden target="_blank" rel="noopener"></a><button type="button" hidden></button></div>
+
+<div class="veu" id="veu" hidden>
+  <form class="sheet" id="form" novalidate aria-labelledby="fTit">
+    <div class="sheet-top"><h3 id="fTit">Nova reserva</h3><button type="button" class="x" id="fechar" aria-label="Fechar">×</button></div>
+    <label class="campo">Nome do cliente<input id="fNome" autocomplete="off" placeholder="Nome e sobrenome"></label>
+    <label class="campo"><span>WhatsApp <em>(opcional)</em></span><input id="fTel" type="tel" inputmode="tel" autocomplete="off" placeholder="(11) 99999-9999"></label>
+    <div class="dupla">
+      <label class="campo">Data<input id="fData" type="date"></label>
+      <label class="campo">Horário<input id="fHora" type="time"></label>
+    </div>
+    <div class="chips" id="cHora" aria-label="Horários comuns"></div>
+    <div class="campo"><span>Pessoas</span>
+      <div class="stepper"><button type="button" id="menos" aria-label="Menos uma pessoa">−</button><input id="fPes" type="number" inputmode="numeric" min="1" max="999" aria-label="Número de pessoas"><button type="button" id="mais" aria-label="Mais uma pessoa">+</button></div>
+    </div>
+    <label class="campo"><span>Mesa ou área <em>(opcional)</em></span><input id="fMesa" autocomplete="off" placeholder="ex.: mesa 12"></label>
+    <div class="campo"><span>Ocasião <em>(opcional)</em></span><div class="chips" id="cOc"></div></div>
+    <label class="campo"><span>Observações <em>(opcional)</em></span><textarea id="fObs" rows="3" placeholder="ex.: vão trazer bolo; cadeirinha para bebê"></textarea></label>
+    <div class="campo" id="stWrap" hidden><span>Situação</span><div class="seg" id="cSt"></div></div>
+    <p class="aviso" id="fAviso" hidden></p>
+    <p class="erro" id="fErro" hidden></p>
+    <button class="btn" type="submit" id="salvar">Lançar reserva</button>
+    <button class="btn-sec" type="button" id="excluir" hidden>Excluir reserva</button>
+    <a class="btn-link" id="fConf" target="_blank" rel="noopener" hidden>Reenviar confirmação pelo WhatsApp</a>
+    <p class="meta" id="fMeta"></p>
+  </form>
+</div>
+
+<div class="veu" id="veuCopia" hidden>
+  <div class="sheet copia">
+    <div class="sheet-top"><h3>Copie o texto</h3><button type="button" class="x" id="fecharCopia" aria-label="Fechar">×</button></div>
+    <p class="legenda" style="margin:0">Toque no texto, selecione tudo e copie para colar no WhatsApp.</p>
+    <label class="campo"><textarea id="txtCopia" readonly></textarea></label>
+  </div>
+</div>
+
+
+<style>
+.login{position:fixed;inset:0;z-index:40;background:radial-gradient(120% 90% at 100% 0,#2b2e71 0,#1b1f3d 60%);color:#f3ebdd;display:grid;place-items:center;padding:24px 22px calc(24px + env(safe-area-inset-bottom))}
+.login[hidden]{display:none}
+.login form{width:min(100%,380px);display:grid;gap:14px}
+.login h1{margin-bottom:6px}
+.login label{display:grid;gap:8px;font-size:15px;color:#d8d3c8}
+.login input{height:54px;border-radius:12px;border:1px solid rgba(189,159,96,.5);background:rgba(255,255,255,.07);color:#f3ebdd;padding:0 16px;font-size:18px;letter-spacing:.08em;width:100%}
+.login .btn{background:#d9c08a;color:#1b1f3d}
+.login .e{margin:0;color:#e8999d;font-weight:600}
+.login .n{margin:6px 0 0;font-size:14px;color:#a9a397}
+.falha{position:fixed;inset:auto 16px calc(90px + env(safe-area-inset-bottom));z-index:50;background:#b4545a;color:#fff;border-radius:14px;padding:14px 16px;font-weight:600}
+</style>
+<div class="login" id="login" hidden>
+  <form id="lForm" novalidate>
+    <p class="kicker">Bar Hebling · Jundiaí</p>
+    <h1>Agenda de reservas</h1>
+    <label>Código de acesso<input id="lCod" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label>
+    <p class="e" id="lErro" hidden></p>
+    <button class="btn" type="submit" id="lBtn">Entrar</button>
+    <p class="n">Peça o código à gerência do bar. Você só precisa digitar uma vez neste celular.</p>
+  </form>
+</div>
+<p class="falha" id="falha" hidden>Não foi possível abrir o app. Confira a internet e recarregue a página.</p>
+<script>setTimeout(function(){if(!window.__appOk){var f=document.getElementById('falha');if(f)f.hidden=false}},15000)</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, where, onSnapshot, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+/* Configuração do projeto Firebase (não é segredo: a proteção está nas regras do banco). */
+const CONFIG = {"apiKey":"AIzaSyAXIm7vNdwuZxFcSd8H08F5wrGOwf6Ig7k","authDomain":"agenda-bar-hebling.firebaseapp.com","projectId":"agenda-bar-hebling","storageBucket":"agenda-bar-hebling.firebasestorage.app","messagingSenderId":"941836764735","appId":"1:941836764735:web:e68bd419f911b604309a8a"};
+const EMAIL_GERENCIA = "gerencia@agenda-bar-hebling.app";
+const EMAIL_EQUIPE = "equipe@agenda-bar-hebling.app";
+
+window.__appOk = true;
+const app = initializeApp(CONFIG);
+const auth = getAuth(app);
+let fs;
+try { fs = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); }
+catch (e) { fs = getFirestore(app); }
+const COL = collection(fs, "reservas");
+
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const pad = n => String(n).padStart(2, "0");
+const ymd = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const addD = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return ymd(d); };
+const okData = s => /^\d{4}-\d{2}-\d{2}$/.test(s || "");
+const SEM = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
+const SEMC = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const MES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+const MESC = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const FECHADO = { "2026-12-24": "Bar fechado: véspera de Natal", "2026-12-25": "Bar fechado: Natal", "2026-12-31": "Bar fechado: véspera de Ano-Novo", "2027-01-01": "Bar fechado: Ano-Novo" };
+const fechado = s => FECHADO[s] || (parse(s).getDay() === 1 && parse(s).getMonth() !== 11 ? "Segunda-feira: o bar normalmente fecha" : "");
+const CAP = 150;
+const OCAS = ["Aniversário", "Confraternização", "Empresa", "Jogo"];
+const HORAS = ["12:00", "13:00", "18:00", "19:00", "20:00", "21:00"];
+const ST = { confirmada: "Confirmada", chegou: "Chegou", naoveio: "Não veio", cancelada: "Cancelada" };
+const stDe = r => ST[r.status] ? r.status : "confirmada";
+const ativa = r => { const s = stDe(r); return s === "confirmada" || s === "chegou"; };
+const pes = r => Math.max(0, parseInt(r.pessoas, 10) || 0);
+const soma = rs => rs.reduce((t, r) => t + pes(r), 0);
+const PES = '<svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="3.3" r="2.6" fill="currentColor"/><path d="M1 12c0-3.2 2.2-5.4 5-5.4s5 2.2 5 5.4z" fill="currentColor"/></svg>';
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const ddmm = s => { const d = parse(s); return pad(d.getDate()) + "/" + pad(d.getMonth() + 1); };
+const pl = (n, a, b) => n + " " + (n === 1 ? a : b);
+const waNum = t => { let d = String(t || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d.length >= 12 && d.length <= 13 ? d : ""; };
+const waLink = (t, texto) => { const n = waNum(t); return n ? "https://wa.me/" + n + (texto ? "?text=" + encodeURIComponent(texto) : "") : ""; };
+
+let hoje = ymd(new Date()), sel = hoje, base = hoje, nivel = 0;
+let reservas = [], carregou = false, unsub = null, faixa = "", timer = null;
+let editando = null, ocSel = "", stSel = "confirmada", confirmaDel = false;
+const ocupados = new Set();
+const F = { nome: $("#fNome"), tel: $("#fTel"), data: $("#fData"), hora: $("#fHora"), pes: $("#fPes"), mesa: $("#fMesa"), obs: $("#fObs") };
+const gerencia = () => nivel === 2;
+
+const doDia = s => reservas.filter(r => r.data === s).sort((a, b) => String(a.hora || "").localeCompare(String(b.hora || "")) || String(a.nome || "").localeCompare(String(b.nome || "")));
+
+function status(k) {
+  const el = $("#sync");
+  el.className = "sync " + (k === "ok" ? "ok" : k === "erro" || k === "lento" ? "erro" : "");
+  el.querySelector("span").textContent = { ok: "Ao vivo", lento: "Sem internet", erro: "Sem conexão" }[k] || "Conectando…";
+}
+
+/* ---------- dados em tempo real ---------- */
+function faixaAtual() { const a = [addD(base, -14), sel].sort(), b = [addD(base, 90), sel].sort(); return [a[0], b[1]]; }
+function assinar() {
+  if (!nivel) return;
+  const [de, ate] = faixaAtual(), k = de + "|" + ate;
+  if (k === faixa && unsub) return;
+  if (unsub) unsub();
+  faixa = k; status("");
+  clearTimeout(timer);
+  timer = setTimeout(() => status("lento"), 10000);
+  unsub = onSnapshot(query(COL, where("data", ">=", de), where("data", "<=", ate)), { includeMetadataChanges: true }, snap => {
+    reservas = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+    carregou = true;
+    if (!snap.metadata.fromCache) { clearTimeout(timer); status("ok"); }
+    render();
+  }, err => {
+    clearTimeout(timer); carregou = true; status("erro");
+    if (err && err.code === "permission-denied") toast("Este código não tem acesso à agenda.");
+    render();
+  });
+}
+function parar() { if (unsub) unsub(); unsub = null; faixa = ""; reservas = []; carregou = false; }
+
+/* ---------- desenho ---------- */
+function renderFita(centrar) {
+  const f = $("#fita"), sl = f.scrollLeft; let h = "";
+  for (let i = -14; i <= 90; i++) {
+    const s = addD(base, i), d = parse(s), at = doDia(s).filter(ativa), p = soma(at), fx = FECHADO[s];
+    if (i === -14 || d.getDate() === 1) h += `<span class="mes" aria-hidden="true">${MESC[d.getMonth()]}</span>`;
+    const lbl = `${SEM[d.getDay()]}, ${d.getDate()} de ${MES[d.getMonth()]}: ${fx ? "fechado" : pl(at.length, "reserva", "reservas") + ", " + pl(p, "pessoa", "pessoas")}`;
+    h += `<button class="chip${s === sel ? " on" : ""}${s === hoje ? " hoje" : ""}${fx ? " fx" : ""}" data-d="${s}" role="option" aria-selected="${s === sel}" aria-label="${esc(lbl)}"><span class="cs">${s === hoje ? "hoje" : SEMC[d.getDay()]}</span><b>${d.getDate()}</b><span class="cn">${fx ? "fechado" : p ? PES + p : "–"}</span></button>`;
+  }
+  f.innerHTML = h; f.scrollLeft = sl;
+  if (centrar) centralizar(centrar === "suave");
+}
+function centralizar(suave) { const f = $("#fita"), c = f.querySelector(".chip.on"); if (!c) return; f.scrollTo({ left: c.offsetLeft - (f.clientWidth - c.offsetWidth) / 2, behavior: suave ? "smooth" : "auto" }); }
+
+function linhaRes(r) {
+  const st = stDe(r), n = pes(r), wa = waLink(r.tel), id = esc(r.id);
+  const nome = gerencia() ? `<button class="nome" data-a="editar" aria-label="Editar reserva de ${esc(r.nome)}">${esc(r.nome)}</button>` : esc(r.nome);
+  const chegada = nivel >= 1 && (st === "confirmada" || st === "chegou") ? `<button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Marcar chegada"}</button>` : "";
+  return `<article class="res st-${st}" data-id="${id}">
+  <div class="hora">${esc(String(r.hora || "").slice(0, 5))}</div>
+  <div>
+    <h4>${nome}</h4>
+    <p class="linha">${pl(n, "pessoa", "pessoas")}${r.mesa ? " · " + esc(r.mesa) : ""}${r.tel ? ` · <span class="tel">${esc(r.tel)}</span>` : ""}</p>
+    <div class="tags">${r.ocasiao ? `<span class="tag">${esc(r.ocasiao)}</span>` : ""}${st === "cancelada" || st === "naoveio" ? `<span class="tag ${st}">${ST[st]}</span>` : ""}</div>
+    ${r.obs ? `<p class="obs">${esc(r.obs)}</p>` : ""}
+    <div class="racoes">${chegada}${wa ? `<a class="mini" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
+  </div></article>`;
+}
+
+function renderDia() {
+  const d = parse(sel), rs = doDia(sel), at = rs.filter(ativa), p = soma(at), fx = fechado(sel);
+  $("#diaNome").textContent = `${cap(SEM[d.getDay()])}, ${d.getDate()} de ${MES[d.getMonth()]}`;
+  const rel = sel === hoje ? "Hoje" : sel === addD(hoje, 1) ? "Amanhã" : sel === addD(hoje, -1) ? "Ontem" : "";
+  $("#diaSub").textContent = [rel, d.getFullYear() !== parse(hoje).getFullYear() ? String(d.getFullYear()) : ""].filter(Boolean).join(" · ");
+  $("#diaFx").textContent = fx; $("#diaFx").hidden = !fx;
+  $("#outra").value = sel; $("#irHoje").hidden = sel === hoje;
+  $("#copiarDia").disabled = !at.length;
+  const chegaram = rs.filter(r => stDe(r) === "chegou").length;
+  $("#resumo").innerHTML = `<div class="stats"><div><b>${at.length}</b><span>${at.length === 1 ? "reserva" : "reservas"}</span></div><div><b>${p}</b><span>${p === 1 ? "pessoa" : "pessoas"}</span></div><div><b>${chegaram}</b><span>já ${chegaram === 1 ? "chegou" : "chegaram"}</span></div></div><div class="meter" aria-hidden="true"><i style="width:${Math.min(100, p / CAP * 100).toFixed(1)}%"></i></div><p class="legenda">${p} de ${CAP} lugares reservados</p>`;
+  const L = $("#lista");
+  if (!carregou) { L.innerHTML = '<div class="vazio"><p class="t">Abrindo a agenda…</p></div>'; return; }
+  if (!rs.length) { L.innerHTML = `<div class="vazio"><p class="t">Nenhuma reserva para este dia.</p><p>${gerencia() ? "Toque em “Nova reserva” para lançar a primeira." : "Assim que a gerência lançar, ela aparece aqui."}</p></div>`; return; }
+  const ord = a => a.filter(ativa).concat(a.filter(r => !ativa(r)));
+  const grupos = [["Dia", "até 17h", rs.filter(r => String(r.hora) < "17:00")], ["Noite", "a partir das 17h", rs.filter(r => String(r.hora) >= "17:00")]];
+  L.innerHTML = grupos.filter(g => g[2].length).map(([t, s, g]) => { const a = g.filter(ativa); return `<div class="grupo"><h3>${t} <small>${s} · ${pl(a.length, "reserva", "reservas")} · ${pl(soma(a), "pessoa", "pessoas")}</small></h3>${ord(g).map(linhaRes).join("")}</div>`; }).join("");
+}
+
+function renderBusca(q) {
+  const t = norm(q.trim()), dig = q.replace(/\D/g, "");
+  const rs = reservas.filter(r => norm(r.nome).includes(t) || norm(r.mesa).includes(t) || norm(r.obs).includes(t) || (dig.length >= 3 && String(r.tel || "").replace(/\D/g, "").includes(dig)))
+    .sort((a, b) => String(a.data).localeCompare(String(b.data)) || String(a.hora).localeCompare(String(b.hora)));
+  const [de, ate] = faixaAtual();
+  $("#buscaInfo").textContent = (rs.length ? pl(rs.length, "reserva encontrada", "reservas encontradas") : "Nenhuma reserva encontrada") + ` · busca de ${ddmm(de)} a ${ddmm(ate)}`;
+  let h = "", ult = "";
+  for (const r of rs) { if (r.data !== ult) { ult = r.data; const d = parse(r.data); h += `<button class="dtit" data-ir="${esc(r.data)}">${cap(SEM[d.getDay()])}, ${esc(ddmm(r.data))}<small>ver o dia ›</small></button>`; } h += linhaRes(r); }
+  $("#resultados").innerHTML = h;
+}
+
+function render(centrar) {
+  hoje = ymd(new Date());
+  renderFita(centrar);
+  const q = $("#q").value.trim();
+  $("#dia").hidden = !!q; $("#busca").hidden = !q;
+  if (q) renderBusca(q); else renderDia();
+  if (!$("#veu").hidden) avisoData();
+}
+function aplicaPerm() { $("#rodape").hidden = !gerencia(); $("#sair").hidden = !nivel; }
+function ir(s, recentrar) {
+  if (!okData(s)) return; sel = s;
+  const di = Math.round((parse(s) - parse(base)) / 864e5);
+  if (recentrar || di < -14 || di > 90) base = s;
+  assinar(); render(true);
+}
+
+/* ---------- avisos e cópia ---------- */
+let tt = null;
+function toast(msg, acao) {
+  const T = $("#toast"), a = T.querySelector("a"), b = T.querySelector("button");
+  T.querySelector("span").textContent = msg; a.hidden = true; b.hidden = true;
+  if (acao && acao.href) { a.href = acao.href; a.textContent = acao.label; a.hidden = false; a.onclick = () => { T.hidden = true; }; }
+  else if (acao) { b.textContent = acao.label; b.hidden = false; b.onclick = () => { T.hidden = true; acao.fn(); }; }
+  T.hidden = false; clearTimeout(tt); tt = setTimeout(() => { T.hidden = true; }, acao ? 10000 : 4500);
+}
+function copiaAntiga(txt) { try { const t = document.createElement("textarea"); t.value = txt; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;left:0;opacity:0"; document.body.appendChild(t); t.select(); const ok = document.execCommand("copy"); t.remove(); return ok; } catch (e) { return false; } }
+function copiar(txt) {
+  const ok = () => toast("Copiado. É só colar no WhatsApp.");
+  const manual = () => { $("#txtCopia").value = txt; $("#veuCopia").hidden = false; document.body.classList.add("trava"); const a = $("#txtCopia"); a.focus(); a.select(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, () => copiaAntiga(txt) ? ok() : manual());
+  else copiaAntiga(txt) ? ok() : manual();
+}
+const horaTxt = h => { h = String(h || ""); return h.endsWith(":00") ? String(+h.slice(0, 2)) + "h" : h.replace(":", "h"); };
+function confirmacao(r) {
+  const d = parse(r.data), nome = String(r.nome || "").trim().split(/\s+/)[0];
+  return `Oi, ${nome}! Sua reserva no Bar Hebling está confirmada: ${SEM[d.getDay()]}, ${ddmm(r.data)}, às ${horaTxt(r.hora)}, para ${pl(pes(r), "pessoa", "pessoas")}. A gente separa a mesa e espera vocês 🍻\n\nRua Barão de Teffé, 410 · Jundiaí\nSe mudar alguma coisa, é só avisar por aqui.`;
+}
+function resumoDia() {
+  const d = parse(sel), at = doDia(sel).filter(ativa);
+  const lin = r => `${String(r.hora).slice(0, 5)} · ${r.nome} · ${pl(pes(r), "pessoa", "pessoas")}${r.mesa ? " · " + r.mesa : ""}${r.ocasiao ? " · " + r.ocasiao : ""}${stDe(r) === "chegou" ? " · chegou" : ""}${r.obs ? "\n   obs.: " + r.obs : ""}`;
+  const g = [["Dia (até 17h)", at.filter(r => String(r.hora) < "17:00")], ["Noite (a partir das 17h)", at.filter(r => String(r.hora) >= "17:00")]].filter(x => x[1].length);
+  return `Reservas · ${SEM[d.getDay()]}, ${ddmm(sel)}\n${pl(at.length, "reserva", "reservas")} · ${pl(soma(at), "pessoa", "pessoas")}\n\n` + g.map(([t, a]) => t + "\n" + a.map(lin).join("\n")).join("\n\n");
+}
+function msgErro(e) {
+  if (e && e.code === "permission-denied") return "Este código não pode fazer essa alteração.";
+  return "Não deu para salvar. Confira a internet e tente de novo.";
+}
+
+/* ---------- formulário ---------- */
+function chips() {
+  $("#cHora").innerHTML = HORAS.map(h => `<button type="button" class="ch${F.hora.value === h ? " on" : ""}" data-h="${h}">${h}</button>`).join("");
+  const oc = OCAS.slice(); if (ocSel && !oc.includes(ocSel)) oc.push(ocSel);
+  $("#cOc").innerHTML = oc.map(o => `<button type="button" class="ch${ocSel === o ? " on" : ""}" data-o="${esc(o)}">${esc(o)}</button>`).join("");
+  $("#cSt").innerHTML = Object.entries(ST).map(([k, v]) => `<button type="button" class="ch${stSel === k ? " on" : ""}" data-s="${k}">${v}</button>`).join("");
+}
+function avisoData() {
+  const s = F.data.value, a = [];
+  if (okData(s)) {
+    const fx = fechado(s); if (fx) a.push(fx + ".");
+    const rs = doDia(s).filter(r => ativa(r) && !(editando && r.id === editando.id));
+    if (rs.length) a.push(`Neste dia já há ${pl(rs.length, "reserva", "reservas")} com ${pl(soma(rs), "pessoa", "pessoas")}.`);
+    const n = norm(F.nome.value.trim()); if (n && rs.some(r => norm(r.nome).trim() === n)) a.push("Atenção: já existe uma reserva com este nome neste dia.");
+  }
+  $("#fAviso").textContent = a.join(" "); $("#fAviso").hidden = !a.length;
+}
+function abrir(r) {
+  editando = r || null; confirmaDel = false; $("#toast").hidden = true;
+  $("#fTit").textContent = r ? "Editar reserva" : "Nova reserva";
+  F.nome.value = r ? r.nome || "" : ""; F.tel.value = r ? r.tel || "" : ""; F.data.value = r ? r.data : sel; F.hora.value = r ? String(r.hora || "").slice(0, 5) : "20:00";
+  F.pes.value = r ? pes(r) || 1 : 2; F.mesa.value = r ? r.mesa || "" : ""; F.obs.value = r ? r.obs || "" : "";
+  ocSel = r ? String(r.ocasiao || "") : ""; stSel = r ? stDe(r) : "confirmada";
+  $("#stWrap").hidden = !r; $("#excluir").hidden = !r; $("#excluir").textContent = "Excluir reserva";
+  $("#salvar").textContent = r ? "Salvar alterações" : "Lançar reserva"; $("#fErro").hidden = true;
+  const conf = r && waLink(r.tel, confirmacao(r)); $("#fConf").hidden = !conf; if (conf) $("#fConf").href = conf;
+  const ts = r && +r.criadoEm; $("#fMeta").textContent = ts ? `Lançada em ${new Date(ts).toLocaleDateString("pt-BR")} às ${new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "";
+  chips(); avisoData();
+  $("#veu").hidden = false; document.body.classList.add("trava"); $("#form").scrollTop = 0;
+  if (!r) setTimeout(() => F.nome.focus(), 60);
+}
+function fechar() { $("#veu").hidden = true; document.body.classList.remove("trava"); editando = null; }
+function erroForm(m) { const e = $("#fErro"); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: "nearest" }); }
+
+$("#form").addEventListener("submit", ev => {
+  ev.preventDefault(); if (!gerencia()) return;
+  const d = { nome: F.nome.value.trim().slice(0, 80), tel: F.tel.value.trim().slice(0, 30), data: F.data.value, hora: String(F.hora.value).slice(0, 5), pessoas: Math.min(999, parseInt(F.pes.value, 10) || 0), mesa: F.mesa.value.trim().slice(0, 40), ocasiao: ocSel.slice(0, 40), obs: F.obs.value.trim().slice(0, 500), status: stSel };
+  if (!d.nome) return erroForm("Escreva o nome do cliente.");
+  if (!okData(d.data)) return erroForm("Escolha a data da reserva.");
+  if (!/^\d{2}:\d{2}$/.test(d.hora)) return erroForm("Escolha o horário.");
+  if (d.pessoas < 1) return erroForm("Informe quantas pessoas vêm.");
+  const agora = Date.now(), ed = editando;
+  d.criadoEm = ed && ed.criadoEm ? ed.criadoEm : agora; d.atualizadoEm = agora;
+  const ref = ed ? doc(COL, ed.id) : doc(COL);
+  setDoc(ref, d).catch(e => toast(msgErro(e)));
+  fechar();
+  if (ed) toast("Reserva atualizada.");
+  else {
+    const wa = waLink(d.tel, confirmacao(d));
+    toast("Reserva lançada.", wa ? { label: "Enviar confirmação", href: wa } : { label: "Copiar confirmação", fn: () => copiar(confirmacao(d)) });
+  }
+  if (d.data !== sel) ir(d.data);
+});
+$("#excluir").addEventListener("click", () => {
+  const r = editando; if (!r || !gerencia()) return;
+  if (!confirmaDel) { confirmaDel = true; $("#excluir").textContent = "Toque de novo para excluir"; return; }
+  const { id, ...corpo } = r;
+  deleteDoc(doc(COL, id)).catch(e => toast(msgErro(e)));
+  fechar();
+  toast("Reserva excluída.", { label: "Desfazer", fn: () => { setDoc(doc(COL, id), corpo).catch(e => toast(msgErro(e))); toast("Reserva de volta na agenda."); } });
+});
+$("#cHora").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (b) { F.hora.value = b.dataset.h; chips(); } });
+$("#cOc").addEventListener("click", e => { const b = e.target.closest("[data-o]"); if (b) { ocSel = ocSel === b.dataset.o ? "" : b.dataset.o; chips(); } });
+$("#cSt").addEventListener("click", e => { const b = e.target.closest("[data-s]"); if (b) { stSel = b.dataset.s; chips(); } });
+F.hora.addEventListener("input", chips);
+F.data.addEventListener("change", avisoData);
+F.nome.addEventListener("change", avisoData);
+$("#menos").addEventListener("click", () => { F.pes.value = Math.max(1, (parseInt(F.pes.value, 10) || 1) - 1); });
+$("#mais").addEventListener("click", () => { F.pes.value = Math.min(999, (parseInt(F.pes.value, 10) || 0) + 1); });
+$("#fechar").addEventListener("click", fechar);
+$("#veu").addEventListener("click", e => { if (e.target.id === "veu") fechar(); });
+const fechaCopia = () => { $("#veuCopia").hidden = true; if ($("#veu").hidden) document.body.classList.remove("trava"); };
+$("#fecharCopia").addEventListener("click", fechaCopia);
+$("#veuCopia").addEventListener("click", e => { if (e.target.id === "veuCopia") fechaCopia(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#veuCopia").hidden) fechaCopia(); else if (!$("#veu").hidden) fechar(); } });
+
+/* ---------- navegação e lista ---------- */
+$("#nova").addEventListener("click", () => abrir(null));
+$("#fita").addEventListener("click", e => { const b = e.target.closest("[data-d]"); if (b) { sel = b.dataset.d; $("#q").value = ""; render("suave"); } });
+$("#fita").addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); ir(addD(sel, e.key === "ArrowRight" ? 1 : -1)); } });
+$("#ant").addEventListener("click", () => ir(addD(sel, -1)));
+$("#prox").addEventListener("click", () => ir(addD(sel, 1)));
+$("#irHoje").addEventListener("click", () => ir(ymd(new Date()), true));
+$("#outra").addEventListener("change", e => ir(e.target.value, true));
+$("#copiarDia").addEventListener("click", () => copiar(resumoDia()));
+$("#q").addEventListener("input", () => render());
+$("#sair").addEventListener("click", () => signOut(auth));
+document.querySelector("main").addEventListener("click", e => {
+  const irB = e.target.closest("[data-ir]"); if (irB) { $("#q").value = ""; ir(irB.dataset.ir); window.scrollTo({ top: 0 }); return; }
+  const b = e.target.closest("[data-a]"); if (!b) return;
+  const art = b.closest(".res"), r = reservas.find(x => x.id === art.dataset.id); if (!r) return;
+  if (b.dataset.a === "editar") return abrir(r);
+  if (b.dataset.a === "chegou" && !ocupados.has(r.id)) {
+    ocupados.add(r.id); b.disabled = true;
+    updateDoc(doc(COL, r.id), { status: stDe(r) === "chegou" ? "confirmada" : "chegou", atualizadoEm: Date.now() })
+      .catch(err => toast(msgErro(err)))
+      .finally(() => { ocupados.delete(r.id); render(); });
+  }
+});
+window.addEventListener("resize", () => centralizar(false));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ymd(new Date()) !== hoje) render(true); });
+
+/* ---------- entrada com código ---------- */
+$("#lForm").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const cod = $("#lCod").value.trim(), E = $("#lErro"), B = $("#lBtn");
+  E.hidden = true;
+  if (cod.length < 6) { E.textContent = "O código tem pelo menos 6 caracteres."; E.hidden = false; return; }
+  B.disabled = true; B.textContent = "Entrando…";
+  let erro = "Código incorreto.";
+  for (const email of [EMAIL_GERENCIA, EMAIL_EQUIPE]) {
+    try { await signInWithEmailAndPassword(auth, email, cod); erro = ""; break; }
+    catch (e) {
+      if (e.code === "auth/too-many-requests") { erro = "Muitas tentativas. Espere alguns minutos e tente de novo."; break; }
+      if (e.code === "auth/network-request-failed") { erro = "Sem internet. Confira a conexão e tente de novo."; break; }
+    }
+  }
+  B.disabled = false; B.textContent = "Entrar";
+  if (erro) { E.textContent = erro; E.hidden = false; } else $("#lCod").value = "";
+});
+
+onAuthStateChanged(auth, u => {
+  nivel = !u ? 0 : u.email === EMAIL_GERENCIA ? 2 : u.email === EMAIL_EQUIPE ? 1 : 0;
+  if (u && !nivel) { signOut(auth); return; }
+  aplicaPerm();
+  if (nivel) { $("#login").hidden = true; assinar(); render(true); }
+  else { parar(); status(""); $("#login").hidden = false; render(true); setTimeout(() => $("#lCod").focus(), 50); }
+});
+render(true);
+</script>
+</body>
+</html>
