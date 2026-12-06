@@ -2,27 +2,36 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function gerencia() {
-      return request.auth != null && request.auth.token.email == 'gerencia@agenda-bar-hebling.app';
+      return request.auth != null && request.auth.token.email in [
+        'gerencia@agenda-bar-hebling.app',
+        'eder@agenda-bar-hebling.app',
+        'elizeu@agenda-bar-hebling.app',
+        'leticia@agenda-bar-hebling.app'
+      ];
     }
     function equipe() {
-      return request.auth != null && request.auth.token.email in ['equipe@agenda-bar-hebling.app', 'gerencia@agenda-bar-hebling.app'];
+      return request.auth != null && (request.auth.token.email == 'equipe@agenda-bar-hebling.app' || gerencia());
     }
     function valida(d) {
-      return d.keys().hasOnly(['nome', 'tel', 'data', 'hora', 'pessoas', 'mesa', 'ocasiao', 'obs', 'status', 'criadoEm', 'atualizadoEm'])
+      return d.keys().hasOnly(['nome', 'tel', 'data', 'hora', 'pessoas', 'mesa', 'ocasiao', 'obs', 'status', 'criadoEm', 'atualizadoEm', 'criadoPor', 'atualizadoPor'])
         && d.nome is string && d.nome.size() > 0 && d.nome.size() <= 80
         && d.data is string && d.data.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && d.hora is string && d.hora.matches('^[0-9]{2}:[0-9]{2}$')
         && d.pessoas is int && d.pessoas >= 1 && d.pessoas <= 999
-        && d.status in ['confirmada', 'chegou', 'naoveio', 'cancelada'];
+        && d.status in ['confirmada', 'chegou', 'naoveio', 'cancelada']
+        && d.criadoPor is string
+        && d.atualizadoPor == request.auth.token.email;
     }
 
     match /reservas/{id} {
       allow read: if equipe();
       allow create: if gerencia() && valida(request.resource.data);
       allow delete: if gerencia();
-      allow update: if (gerencia() && valida(request.resource.data))
+      allow update: if (gerencia() && valida(request.resource.data)
+            && request.resource.data.criadoPor == resource.data.get('criadoPor', request.resource.data.criadoPor))
         || (equipe()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'atualizadoEm'])
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'atualizadoEm', 'atualizadoPor'])
+            && request.resource.data.atualizadoPor == request.auth.token.email
             && request.resource.data.status in ['confirmada', 'chegou']
             && resource.data.status in ['confirmada', 'chegou']);
     }

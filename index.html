@@ -115,7 +115,8 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
 .vazio p{margin:0 0 6px}
 .vazio .t{font:italic 400 22px/1.3 var(--fd);color:var(--tit)}
 .dtit{display:block;width:100%;text-align:left;background:none;border:0;padding:18px 0 4px;cursor:pointer;font:500 19px/1.2 var(--fd);color:var(--tit)}
-.sair{text-align:center;margin:36px 0 0}
+.sair{text-align:center;margin:36px 0 0;color:var(--suave);font-size:14px}
+.quem{margin:6px 0 0;font-size:13px;color:var(--suave)}
 .dtit small{font:600 13px var(--fs);color:var(--ourot);margin-left:8px}
 </style>
 <main class="in folha">
@@ -139,7 +140,7 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
     <p class="legenda" id="buscaInfo"></p>
     <div id="resultados"></div>
   </section>
-  <p class="sair"><button class="link" id="sair" hidden>Trocar código de acesso</button></p>
+  <p class="sair"><span id="quemSou"></span> <button class="link" id="sair" hidden>Trocar acesso</button></p>
 </main>
 
 <style>
@@ -225,6 +226,10 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
 .login label{display:grid;gap:8px;font-size:15px;color:#d8d3c8}
 .login input{height:54px;border-radius:12px;border:1px solid rgba(189,159,96,.5);background:rgba(255,255,255,.07);color:#f3ebdd;padding:0 16px;font-size:18px;letter-spacing:.08em;width:100%}
 .login .btn{background:#d9c08a;color:#1b1f3d}
+.lq{display:grid;gap:8px;font-size:15px;color:#d8d3c8}
+.lqs{display:flex;flex-wrap:wrap;gap:8px}
+.lch{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(189,159,96,.5);background:transparent;color:#f3ebdd;font-size:15px;font-weight:600;cursor:pointer}
+.lch.on{background:#d9c08a;border-color:#d9c08a;color:#1b1f3d}
 .login .e{margin:0;color:#e8999d;font-weight:600}
 .login .n{margin:6px 0 0;font-size:14px;color:#a9a397}
 .falha{position:fixed;inset:auto 16px calc(90px + env(safe-area-inset-bottom));z-index:50;background:#b4545a;color:#fff;border-radius:14px;padding:14px 16px;font-weight:600}
@@ -233,10 +238,11 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
   <form id="lForm" novalidate>
     <p class="kicker">Bar Hebling · Jundiaí</p>
     <h1>Agenda de reservas</h1>
+    <div class="lq"><span>Quem está entrando?</span><div class="lqs" id="lQuem" role="radiogroup" aria-label="Quem está entrando"></div></div>
     <label>Código de acesso<input id="lCod" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false"></label>
     <p class="e" id="lErro" hidden></p>
     <button class="btn" type="submit" id="lBtn">Entrar</button>
-    <p class="n">Peça o código à gerência do bar. Você só precisa digitar uma vez neste celular.</p>
+    <p class="n">Peça o seu código à gerência do bar. Você só precisa digitar uma vez neste celular.</p>
   </form>
 </div>
 <p class="falha" id="falha" hidden>Não foi possível abrir o app. Confira a internet e recarregue a página.</p>
@@ -247,9 +253,17 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, where, onSnapshot, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 /* Configuração do projeto Firebase (não é segredo: a proteção está nas regras do banco). */
-const CONFIG = {"apiKey":"AIzaSyAXIm7vNdwuZxFcSd8H08F5wrGOwf6Ig7k","authDomain":"agenda-bar-hebling.firebaseapp.com","projectId":"agenda-bar-hebling","storageBucket":"agenda-bar-hebling.firebasestorage.app","messagingSenderId":"941836764735","appId":"1:941836764735:web:e68bd419f911b604309a8a"};
-const EMAIL_GERENCIA = "gerencia@agenda-bar-hebling.app";
-const EMAIL_EQUIPE = "equipe@agenda-bar-hebling.app";
+const CONFIG = {"apiKey":"teste","authDomain":"teste.firebaseapp.com","projectId":"teste","appId":"1:1:web:1"};
+/* Quem entra no app. Para incluir alguém da gerência: crie o usuário no Firebase (Authentication) e acrescente aqui e em firestore.rules. */
+const USUARIOS = [
+  { id: "equipe", nome: "Equipe", email: "equipe@agenda-bar-hebling.app", nivel: 1 },
+  { id: "adriana", nome: "Adriana", email: "gerencia@agenda-bar-hebling.app", nivel: 2 },
+  { id: "eder", nome: "Eder", email: "eder@agenda-bar-hebling.app", nivel: 2 },
+  { id: "elizeu", nome: "Elizeu", email: "elizeu@agenda-bar-hebling.app", nivel: 2 },
+  { id: "leticia", nome: "Letícia", email: "leticia@agenda-bar-hebling.app", nivel: 2 }
+];
+const porEmail = e => USUARIOS.find(u => u.email === String(e || "").toLowerCase());
+const nomeDe = e => (porEmail(e) || {}).nome || "";
 
 window.__appOk = true;
 const app = initializeApp(CONFIG);
@@ -288,7 +302,7 @@ const pl = (n, a, b) => n + " " + (n === 1 ? a : b);
 const waNum = t => { let d = String(t || "").replace(/\D/g, ""); if (d.length === 10 || d.length === 11) d = "55" + d; return d.length >= 12 && d.length <= 13 ? d : ""; };
 const waLink = (t, texto) => { const n = waNum(t); return n ? "https://wa.me/" + n + (texto ? "?text=" + encodeURIComponent(texto) : "") : ""; };
 
-let hoje = ymd(new Date()), sel = hoje, base = hoje, nivel = 0;
+let hoje = ymd(new Date()), sel = hoje, base = hoje, nivel = 0, eu = null;
 let reservas = [], carregou = false, unsub = null, faixa = "", timer = null;
 let editando = null, ocSel = "", stSel = "confirmada", confirmaDel = false;
 const ocupados = new Set();
@@ -351,6 +365,7 @@ function linhaRes(r) {
     <p class="linha">${pl(n, "pessoa", "pessoas")}${r.mesa ? " · " + esc(r.mesa) : ""}${r.tel ? ` · <span class="tel">${esc(r.tel)}</span>` : ""}</p>
     <div class="tags">${r.ocasiao ? `<span class="tag">${esc(r.ocasiao)}</span>` : ""}${st === "cancelada" || st === "naoveio" ? `<span class="tag ${st}">${ST[st]}</span>` : ""}</div>
     ${r.obs ? `<p class="obs">${esc(r.obs)}</p>` : ""}
+    ${nomeDe(r.criadoPor) ? `<p class="quem">Lançada por ${esc(nomeDe(r.criadoPor))}</p>` : ""}
     <div class="racoes">${chegada}${wa ? `<a class="mini" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</div>
   </div></article>`;
 }
@@ -392,7 +407,7 @@ function render(centrar) {
   if (q) renderBusca(q); else renderDia();
   if (!$("#veu").hidden) avisoData();
 }
-function aplicaPerm() { $("#rodape").hidden = !gerencia(); $("#sair").hidden = !nivel; }
+function aplicaPerm() { $("#rodape").hidden = !gerencia(); $("#sair").hidden = !nivel; $("#quemSou").textContent = eu ? `Você entrou como ${eu.nome}.` : ""; }
 function ir(s, recentrar) {
   if (!okData(s)) return; sel = s;
   const di = Math.round((parse(s) - parse(base)) / 864e5);
@@ -458,10 +473,17 @@ function abrir(r) {
   $("#stWrap").hidden = !r; $("#excluir").hidden = !r; $("#excluir").textContent = "Excluir reserva";
   $("#salvar").textContent = r ? "Salvar alterações" : "Lançar reserva"; $("#fErro").hidden = true;
   const conf = r && waLink(r.tel, confirmacao(r)); $("#fConf").hidden = !conf; if (conf) $("#fConf").href = conf;
-  const ts = r && +r.criadoEm; $("#fMeta").textContent = ts ? `Lançada em ${new Date(ts).toLocaleDateString("pt-BR")} às ${new Date(ts).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : "";
+  $("#fMeta").textContent = r ? historico(r) : "";
   chips(); avisoData();
   $("#veu").hidden = false; document.body.classList.add("trava"); $("#form").scrollTop = 0;
   if (!r) setTimeout(() => F.nome.focus(), 60);
+}
+function quando(ts) { const d = new Date(+ts); return `${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`; }
+function historico(r) {
+  const partes = [];
+  if (+r.criadoEm) partes.push(`Lançada${nomeDe(r.criadoPor) ? " por " + nomeDe(r.criadoPor) : ""} em ${quando(r.criadoEm)}`);
+  if (+r.atualizadoEm && +r.atualizadoEm !== +r.criadoEm) partes.push(`Alterada${nomeDe(r.atualizadoPor) ? " por " + nomeDe(r.atualizadoPor) : ""} em ${quando(r.atualizadoEm)}`);
+  return partes.join(" · ");
 }
 function fechar() { $("#veu").hidden = true; document.body.classList.remove("trava"); editando = null; }
 function erroForm(m) { const e = $("#fErro"); e.textContent = m; e.hidden = false; e.scrollIntoView({ block: "nearest" }); }
@@ -475,6 +497,7 @@ $("#form").addEventListener("submit", ev => {
   if (d.pessoas < 1) return erroForm("Informe quantas pessoas vêm.");
   const agora = Date.now(), ed = editando;
   d.criadoEm = ed && ed.criadoEm ? ed.criadoEm : agora; d.atualizadoEm = agora;
+  d.criadoPor = ed ? String(ed.criadoPor || "") : eu.email; d.atualizadoPor = eu.email;
   const ref = ed ? doc(COL, ed.id) : doc(COL);
   setDoc(ref, d).catch(e => toast(msgErro(e)));
   fechar();
@@ -491,7 +514,7 @@ $("#excluir").addEventListener("click", () => {
   const { id, ...corpo } = r;
   deleteDoc(doc(COL, id)).catch(e => toast(msgErro(e)));
   fechar();
-  toast("Reserva excluída.", { label: "Desfazer", fn: () => { setDoc(doc(COL, id), corpo).catch(e => toast(msgErro(e))); toast("Reserva de volta na agenda."); } });
+  toast("Reserva excluída.", { label: "Desfazer", fn: () => { setDoc(doc(COL, id), { ...corpo, criadoPor: String(corpo.criadoPor || ""), atualizadoPor: eu.email, atualizadoEm: Date.now() }).catch(e => toast(msgErro(e))); toast("Reserva de volta na agenda."); } });
 });
 $("#cHora").addEventListener("click", e => { const b = e.target.closest("[data-h]"); if (b) { F.hora.value = b.dataset.h; chips(); } });
 $("#cOc").addEventListener("click", e => { const b = e.target.closest("[data-o]"); if (b) { ocSel = ocSel === b.dataset.o ? "" : b.dataset.o; chips(); } });
@@ -526,7 +549,7 @@ document.querySelector("main").addEventListener("click", e => {
   if (b.dataset.a === "editar") return abrir(r);
   if (b.dataset.a === "chegou" && !ocupados.has(r.id)) {
     ocupados.add(r.id); b.disabled = true;
-    updateDoc(doc(COL, r.id), { status: stDe(r) === "chegou" ? "confirmada" : "chegou", atualizadoEm: Date.now() })
+    updateDoc(doc(COL, r.id), { status: stDe(r) === "chegou" ? "confirmada" : "chegou", atualizadoEm: Date.now(), atualizadoPor: eu.email })
       .catch(err => toast(msgErro(err)))
       .finally(() => { ocupados.delete(r.id); render(); });
   }
@@ -535,26 +558,31 @@ window.addEventListener("resize", () => centralizar(false));
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && ymd(new Date()) !== hoje) render(true); });
 
 /* ---------- entrada com código ---------- */
+let quemSel = "equipe";
+try { const q = localStorage.getItem("hb-quem"); if (USUARIOS.some(u => u.id === q)) quemSel = q; } catch (e) {}
+function desenhaQuem() { $("#lQuem").innerHTML = USUARIOS.map(u => `<button type="button" class="lch${u.id === quemSel ? " on" : ""}" data-q="${u.id}" role="radio" aria-checked="${u.id === quemSel}">${esc(u.nome)}</button>`).join(""); }
+$("#lQuem").addEventListener("click", e => { const b = e.target.closest("[data-q]"); if (!b) return; quemSel = b.dataset.q; desenhaQuem(); $("#lErro").hidden = true; $("#lCod").focus(); });
+desenhaQuem();
 $("#lForm").addEventListener("submit", async ev => {
   ev.preventDefault();
-  const cod = $("#lCod").value.trim(), E = $("#lErro"), B = $("#lBtn");
+  const cod = $("#lCod").value.trim(), E = $("#lErro"), B = $("#lBtn"), u = USUARIOS.find(x => x.id === quemSel);
   E.hidden = true;
   if (cod.length < 6) { E.textContent = "O código tem pelo menos 6 caracteres."; E.hidden = false; return; }
   B.disabled = true; B.textContent = "Entrando…";
-  let erro = "Código incorreto.";
-  for (const email of [EMAIL_GERENCIA, EMAIL_EQUIPE]) {
-    try { await signInWithEmailAndPassword(auth, email, cod); erro = ""; break; }
-    catch (e) {
-      if (e.code === "auth/too-many-requests") { erro = "Muitas tentativas. Espere alguns minutos e tente de novo."; break; }
-      if (e.code === "auth/network-request-failed") { erro = "Sem internet. Confira a conexão e tente de novo."; break; }
-    }
+  let erro = "";
+  try { await signInWithEmailAndPassword(auth, u.email, cod); try { localStorage.setItem("hb-quem", u.id); } catch (e) {} }
+  catch (e) {
+    erro = e.code === "auth/too-many-requests" ? "Muitas tentativas. Espere alguns minutos e tente de novo."
+      : e.code === "auth/network-request-failed" ? "Sem internet. Confira a conexão e tente de novo."
+      : `Código incorreto para ${u.nome}.`;
   }
   B.disabled = false; B.textContent = "Entrar";
   if (erro) { E.textContent = erro; E.hidden = false; } else $("#lCod").value = "";
 });
 
 onAuthStateChanged(auth, u => {
-  nivel = !u ? 0 : u.email === EMAIL_GERENCIA ? 2 : u.email === EMAIL_EQUIPE ? 1 : 0;
+  eu = u ? porEmail(u.email) || null : null;
+  nivel = eu ? eu.nivel : 0;
   if (u && !nivel) { signOut(auth); return; }
   aplicaPerm();
   if (nivel) { $("#login").hidden = true; assinar(); render(true); }

@@ -4,9 +4,14 @@ App de reservas de mesa do Bar Hebling (Jundiaí). A gerência lança as reserva
 
 - **Tela:** `index.html` (página única, sem build).
 - **Dados:** Firebase Firestore, projeto `agenda-bar-hebling`, coleção `reservas`.
-- **Acesso:** dois logins internos no Firebase Authentication (e-mail/senha). O "código de acesso" digitado no app é a senha:
-  - `gerencia@agenda-bar-hebling.app` – lança, edita, exclui e marca chegada.
-  - `equipe@agenda-bar-hebling.app` – vê a agenda e marca chegada.
+- **Acesso:** logins internos no Firebase Authentication (e-mail/senha). Na entrada a pessoa escolhe quem é e digita o próprio código (a senha):
+  - Equipe (`equipe@agenda-bar-hebling.app`) – um código para todo o salão: vê a agenda e marca chegada.
+  - Gerência, um acesso por pessoa – lança, edita, exclui e marca chegada. Cada reserva mostra quem lançou e quem alterou por último:
+    - Adriana – `gerencia@agenda-bar-hebling.app`
+    - Eder – `eder@agenda-bar-hebling.app`
+    - Elizeu – `elizeu@agenda-bar-hebling.app`
+    - Letícia – `leticia@agenda-bar-hebling.app`
+- **Para incluir alguém na gerência:** criar o usuário no Firebase (Authentication → Usuários), acrescentar em `USUARIOS` no `index.html` e na lista de `gerencia()` em `firestore.rules`, e publicar as regras no console do Firebase.
 - **Regras de segurança:** `firestore.rules` (cópia do que está publicado no console do Firebase).
 
 Para trocar um código: Firebase → Authentication → Usuários → menu do usuário → Redefinir senha (ou excluir e criar de novo com o mesmo e-mail).
