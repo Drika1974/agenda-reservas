@@ -253,7 +253,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, query, where, onSnapshot, setDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 /* Configuração do projeto Firebase (não é segredo: a proteção está nas regras do banco). */
-const CONFIG = {"apiKey":"teste","authDomain":"teste.firebaseapp.com","projectId":"teste","appId":"1:1:web:1"};
+const CONFIG = {"apiKey":"AIzaSyAXIm7vNdwuZxFcSd8H08F5wrGOwf6Ig7k","authDomain":"agenda-bar-hebling.firebaseapp.com","projectId":"agenda-bar-hebling","storageBucket":"agenda-bar-hebling.firebasestorage.app","messagingSenderId":"941836764735","appId":"1:941836764735:web:e68bd419f911b604309a8a"};
 /* Quem entra no app. Para incluir alguém da gerência: crie o usuário no Firebase (Authentication) e acrescente aqui e em firestore.rules. */
 const USUARIOS = [
   { id: "equipe", nome: "Equipe", email: "equipe@agenda-bar-hebling.app", nivel: 1 },
