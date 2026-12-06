@@ -150,9 +150,6 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
     </div>
     <p class="fechado" id="diaFx" hidden></p>
     <div id="resumo"></div>
-    <div class="acoes-dia">
-      <label class="pill"><input type="date" id="outra" aria-label="Ir para outra data"></label>
-    </div>
     <div class="filete"></div>
     <div id="lista"><div class="vazio"><p class="t">Abrindo a agenda…</p></div></div>
   </section>
@@ -454,7 +451,7 @@ function renderDia() {
   const rel = sel === hoje ? "Hoje" : sel === addD(hoje, 1) ? "Amanhã" : sel === addD(hoje, -1) ? "Ontem" : "";
   $("#diaSub").textContent = [rel, d.getFullYear() !== parse(hoje).getFullYear() ? String(d.getFullYear()) : ""].filter(Boolean).join(" · ");
   $("#diaFx").textContent = fx; $("#diaFx").hidden = !fx;
-  $("#outra").value = sel; $("#irHoje").hidden = sel === hoje;
+  $("#irHoje").hidden = sel === hoje;
   const chegaram = rs.filter(r => stDe(r) === "chegou").length;
   $("#resumo").innerHTML = `<div class="stats"><div><b>${at.length}</b><span>${at.length === 1 ? "reserva" : "reservas"}</span></div><div><b>${p}</b><span>${p === 1 ? "pessoa" : "pessoas"}</span></div><div><b>${chegaram}</b><span>já ${chegaram === 1 ? "chegou" : "chegaram"}</span></div></div><div class="meter" aria-hidden="true"><i style="width:${Math.min(100, p / CAP * 100).toFixed(1)}%"></i></div><p class="legenda">${p} de ${CAP} lugares reservados</p>`;
   const L = $("#lista");
@@ -724,7 +721,6 @@ $("#fita").addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.ke
 $("#ant").addEventListener("click", () => ir(addD(sel, -1)));
 $("#prox").addEventListener("click", () => ir(addD(sel, 1)));
 $("#irHoje").addEventListener("click", () => ir(ymd(new Date()), true));
-$("#outra").addEventListener("change", e => ir(e.target.value, true));
 $("#q").addEventListener("input", () => render());
 $("#sair").addEventListener("click", () => signOut(auth));
 document.querySelector("main").addEventListener("click", e => {
