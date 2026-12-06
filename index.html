@@ -510,8 +510,8 @@ function copiar(txt) {
 }
 const horaTxt = h => { h = String(h || ""); return h.endsWith(":00") ? String(+h.slice(0, 2)) + "h" : h.replace(":", "h"); };
 function confirmacao(r) {
-  const d = parse(r.data), nome = String(r.nome || "").trim().split(/\s+/)[0];
-  return `Oi, ${nome}! Sua reserva no Bar Hebling está confirmada: ${SEM[d.getDay()]}, ${ddmm(r.data)}, às ${horaTxt(r.hora)}, para ${pl(pes(r), "pessoa", "pessoas")}. A gente separa a mesa e espera vocês 🍻\n\nRua Barão de Teffé, 410 · Jundiaí\nSe mudar alguma coisa, é só avisar por aqui.`;
+  const d = parse(r.data), nome = String(r.nome || "").trim().split(/\s+/)[0], n = pes(r);
+  return `${nome}! Sua reserva no Bar Hebling está confirmada:\n${cap(SEM[d.getDay()])}, ${ddmm(r.data)}, às ${horaTxt(r.hora)}\n${pl(n, "pessoa", "pessoas")}\n\nRua Barão de Teffé, 410 · Jundiaí\nSe mudar alguma coisa, é só avisar por aqui.\n\n${n === 1 ? "Esperamos você!" : "Esperamos vocês!"} A casa é sua. 🍻`;
 }
 function resumoDia() {
   const d = parse(sel), at = doDia(sel).filter(ativa);
