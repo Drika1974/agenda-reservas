@@ -461,8 +461,7 @@ function renderDia() {
   if (!carregou) { L.innerHTML = '<div class="vazio"><p class="t">Abrindo a agenda…</p></div>'; return; }
   if (!rs.length) { L.innerHTML = `<div class="vazio"><p class="t">Nenhuma reserva para este dia.</p><p>${gerencia() ? "Toque em “Nova reserva” para lançar a primeira." : "Assim que a gerência lançar, ela aparece aqui."}</p></div>`; return; }
   const ord = a => a.filter(ativa).concat(a.filter(r => !ativa(r)));
-  const grupos = [["Dia", "até 17h", rs.filter(r => String(r.hora) < "17:00")], ["Noite", "a partir das 17h", rs.filter(r => String(r.hora) >= "17:00")]];
-  L.innerHTML = grupos.filter(g => g[2].length).map(([t, s, g]) => { const a = g.filter(ativa); return `<div class="grupo"><h3>${t} <small>${s} · ${pl(a.length, "reserva", "reservas")} · ${pl(soma(a), "pessoa", "pessoas")}</small></h3>${ord(g).map(linhaRes).join("")}</div>`; }).join("");
+  L.innerHTML = ord(rs).map(linhaRes).join("");
 }
 
 function renderBusca(q) {
