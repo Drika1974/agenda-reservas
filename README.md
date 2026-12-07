@@ -13,4 +13,4 @@ App de reservas de mesa do Bar Hebling (Jundiaí). A gerência lança as reserva
 - **Para incluir alguém na gerência:** criar o usuário no Firebase (Authentication → Usuários), acrescentar em `USUARIOS` no `index.html` e na lista de `gerencia()` em `firestore.rules`, e publicar as regras no console do Firebase.
 - **Regras de segurança:** `firestore.rules` (cópia do que está publicado no console do Firebase).
 
-Para trocar um código: Firebase → Authentication → Usuários → menu do usuário → Redefinir senha (ou excluir e criar de novo com o mesmo e-mail).
+Para trocar uma senha: Firebase → Authentication → Usuários → menu (⋮) do usuário → **Excluir conta**, e depois **Adicionar usuário** com o mesmo e-mail e a senha nova. ("Redefinir senha" não serve aqui: ela manda um e-mail, e esses endereços não existem de verdade.)
