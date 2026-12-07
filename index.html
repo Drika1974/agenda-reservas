@@ -256,8 +256,8 @@ h2{font:500 clamp(24px,6.4vw,32px)/1.1 var(--fd);margin:0;color:var(--tit);text-
 
 <div class="veu" id="veuConf" hidden>
   <div class="sheet">
-    <div class="sheet-top"><h3>Reserva lançada</h3><button type="button" class="x" id="fecharConf" aria-label="Fechar">×</button></div>
-    <p class="legenda" style="margin:0">Copie a mensagem e cole na conversa do cliente.</p>
+    <div class="sheet-top"><h3 id="confTit">Reserva lançada</h3><button type="button" class="x" id="fecharConf" aria-label="Fechar">×</button></div>
+    <p class="legenda" id="confLeg" style="margin:0">Copie a mensagem e cole na conversa do cliente.</p>
     <label class="campo"><textarea id="txtConf" readonly rows="9"></textarea></label>
     <button type="button" class="btn" id="copiarConf">Copiar confirmação</button>
   </div>
@@ -545,6 +545,11 @@ function confirmacao(r) {
   const d = parse(r.data), nome = String(r.nome || "").trim().split(/\s+/)[0], n = pes(r);
   return `${nome}! Sua reserva no Bar Hebling está confirmada:\n${cap(SEM[d.getDay()])}, ${ddmm(r.data)}, às ${horaTxt(r.hora)}\n${pl(n, "pessoa", "pessoas")}\n\nRua Barão de Teffé, 410 · Jundiaí\nSe mudar alguma coisa, é só avisar por aqui.\n\n${n === 1 ? "Esperamos você!" : "Esperamos vocês!"} A casa é sua. 🍻`;
 }
+function lembrete(r) {
+  const d = parse(r.data), nome = String(r.nome || "").trim().split(/\s+/)[0], n = pes(r);
+  const quando = r.data === addD(ymd(new Date()), 1) ? "amanhã " : r.data === ymd(new Date()) ? "hoje " : "";
+  return `${nome}! Passando para lembrar da sua reserva ${quando}no Bar Hebling:\n${cap(SEM[d.getDay()])}, ${ddmm(r.data)}, às ${horaTxt(r.hora)}\n${pl(n, "pessoa", "pessoas")}\n\nRua Barão de Teffé, 410 · Jundiaí\nPode nos confirmar se está tudo certo? Se mudar alguma coisa, é só avisar por aqui.\n\n${n === 1 ? "Esperamos você!" : "Esperamos vocês!"} A casa é sua. 🍻`;
+}
 function resumoDia() {
   const d = parse(sel), at = doDia(sel).filter(ativa);
   const lin = r => `${String(r.hora).slice(0, 5)} · ${r.nome} · ${pl(pes(r), "pessoa", "pessoas")}${r.mesa ? " · " + r.mesa : ""}${r.ocasiao ? " · " + r.ocasiao : ""}${stDe(r) === "chegou" ? " · chegou" : ""}${r.obs ? "\n   obs.: " + r.obs : ""}`;
@@ -666,6 +671,7 @@ function abrirDet(r) {
   if (gerencia()) a += '<button type="button" class="btn" data-d="editar">Editar reserva</button>';
   if (st === "confirmada" || st === "chegou") a += `<button type="button" class="btn-link" data-d="chegou">${st === "chegou" ? "Desmarcar chegada" : "Cliente chegou"}</button>`;
   if (gerencia()) a += '<button type="button" class="btn-link" data-d="conf">Copiar confirmação para o cliente</button>';
+  if (gerencia() && ativa(r) && r.data >= hoje) a += '<button type="button" class="btn-link" data-d="lembrete">Lembrete para o cliente (1 dia antes)</button>';
   if (wa) a += `<a class="btn-link" href="${esc(wa)}" target="_blank" rel="noopener">Abrir conversa no WhatsApp</a>`;
   $("#dAcoes").innerHTML = a;
   $("#dMeta").textContent = historico(r);
@@ -679,6 +685,7 @@ $("#veuDet").addEventListener("click", e => {
   const r = reservas.find(x => x.id === detId); if (!r) return fechaDet();
   if (b.dataset.d === "editar") { fechaDet(); abrir(r); }
   else if (b.dataset.d === "conf") copiar(confirmacao(r));
+  else if (b.dataset.d === "lembrete") { fechaDet(); abreConf(r, "lembrete"); }
   else if (b.dataset.d === "chegou" && !ocupados.has(r.id)) {
     ocupados.add(r.id); fechaDet();
     updateDoc(doc(COL, r.id), { status: stDe(r) === "chegou" ? "confirmada" : "chegou", atualizadoEm: Date.now(), atualizadoPor: eu.email })
@@ -687,8 +694,11 @@ $("#veuDet").addEventListener("click", e => {
 });
 
 /* ---------- confirmação para o cliente ---------- */
-function abreConf(r) {
-  $("#txtConf").value = confirmacao(r); $("#copiarConf").textContent = "Copiar confirmação";
+function abreConf(r, tipo) {
+  const lemb = tipo === "lembrete";
+  $("#confTit").textContent = lemb ? "Lembrete para o cliente" : "Reserva lançada";
+  $("#confLeg").textContent = lemb ? "Mande um dia antes da reserva: copie e cole na conversa do cliente." : "Copie a mensagem e cole na conversa do cliente.";
+  $("#txtConf").value = lemb ? lembrete(r) : confirmacao(r); $("#copiarConf").textContent = lemb ? "Copiar lembrete" : "Copiar confirmação";
   $("#veuConf").hidden = false; document.body.classList.add("trava");
 }
 const fechaConf = () => { $("#veuConf").hidden = true; if ($("#veu").hidden && $("#veuCopia").hidden) document.body.classList.remove("trava"); };
