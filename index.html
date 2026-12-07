@@ -446,6 +446,7 @@ function linhaRes(r) {
     <h4>${gerencia() ? `<button class="nome" data-a="abrir" aria-label="Ver a reserva de ${esc(r.nome)}">${esc(r.nome)}</button>` : esc(r.nome)}</h4>
     <p class="linha">${info}</p>
     <div class="tags">${r.ocasiao ? `<span class="tag">${esc(r.ocasiao)}</span>` : ""}${st === "cancelada" || st === "naoveio" ? `<span class="tag ${st}">${ST[st]}</span>` : ""}</div>
+    ${r.obs ? `<p class="obs">${esc(r.obs)}</p>` : ""}
     ${chegada}
   </div></article>`;
 }
