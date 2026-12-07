@@ -4,8 +4,6 @@ service cloud.firestore {
     function gerencia() {
       return request.auth != null && request.auth.token.email in [
         'gerencia@agenda-bar-hebling.app',
-        'eder@agenda-bar-hebling.app',
-        'elizeu@agenda-bar-hebling.app',
         'leticia@agenda-bar-hebling.app'
       ];
     }

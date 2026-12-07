@@ -312,12 +312,15 @@ const CONFIG = {"apiKey":"AIzaSyAXIm7vNdwuZxFcSd8H08F5wrGOwf6Ig7k","authDomain":
 const USUARIOS = [
   { id: "equipe", nome: "Equipe", email: "equipe@agenda-bar-hebling.app", nivel: 1 },
   { id: "adriana", nome: "Adriana", email: "gerencia@agenda-bar-hebling.app", nivel: 2 },
-  { id: "eder", nome: "Eder", email: "eder@agenda-bar-hebling.app", nivel: 2 },
-  { id: "elizeu", nome: "Elizeu", email: "elizeu@agenda-bar-hebling.app", nivel: 2 },
   { id: "leticia", nome: "Letícia", email: "leticia@agenda-bar-hebling.app", nivel: 2 }
 ];
+/* Quem já teve acesso de gerência: só para mostrar o nome em "Lançada por" nas reservas antigas. */
+const ANTIGOS = [
+  { nome: "Eder", email: "eder@agenda-bar-hebling.app" },
+  { nome: "Elizeu", email: "elizeu@agenda-bar-hebling.app" }
+];
 const porEmail = e => USUARIOS.find(u => u.email === String(e || "").toLowerCase());
-const nomeDe = e => (porEmail(e) || {}).nome || "";
+const nomeDe = e => (porEmail(e) || ANTIGOS.find(u => u.email === String(e || "").toLowerCase()) || {}).nome || "";
 
 window.__appOk = true;
 const app = initializeApp(CONFIG);
