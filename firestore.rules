@@ -39,9 +39,14 @@ service cloud.firestore {
       allow read: if equipe();
       allow create: if gerencia() && valida(request.resource.data);
       allow delete: if gerencia();
-      // A equipe só consulta: quem altera (inclusive "Cliente chegou") é a gerência.
-      allow update: if gerencia() && valida(request.resource.data)
-            && request.resource.data.criadoPor == resource.data.get('criadoPor', request.resource.data.criadoPor);
+      // A gerência altera tudo. A equipe só marca/desmarca "Cliente chegou".
+      allow update: if (gerencia() && valida(request.resource.data)
+            && request.resource.data.criadoPor == resource.data.get('criadoPor', request.resource.data.criadoPor))
+        || (equipe()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'atualizadoEm', 'atualizadoPor'])
+            && request.resource.data.atualizadoPor == request.auth.token.email
+            && request.resource.data.status in ['confirmada', 'chegou']
+            && resource.data.status in ['confirmada', 'chegou']);
     }
   }
 }

@@ -439,7 +439,7 @@ function centralizar(suave) { const f = $("#fita"), c = f.querySelector(".chip.o
 function linhaRes(r) {
   const st = stDe(r), n = pes(r), id = esc(r.id);
   const info = [r.mesa ? esc(r.mesa) : "", pl(n, "pessoa", "pessoas")].filter(Boolean).join(" · ");
-  const chegada = gerencia() && (st === "confirmada" || st === "chegou") ? `<div class="racoes"><button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Cliente chegou"}</button></div>` : "";
+  const chegada = nivel >= 1 && (st === "confirmada" || st === "chegou") ? `<div class="racoes"><button class="mini${st === "chegou" ? " ok" : ""}" data-a="chegou"${ocupados.has(r.id) ? " disabled" : ""}>${st === "chegou" ? "✓ Chegou" : "Cliente chegou"}</button></div>` : "";
   return `<article class="res st-${st}" data-id="${id}">
   <div class="hora">${esc(String(r.hora || "").slice(0, 5))}</div>
   <div>
@@ -742,9 +742,9 @@ $("#q").addEventListener("input", () => render());
 $("#sair").addEventListener("click", () => signOut(auth));
 document.querySelector("main").addEventListener("click", e => {
   const irB = e.target.closest("[data-ir]"); if (irB) { $("#q").value = ""; ir(irB.dataset.ir); window.scrollTo({ top: 0 }); return; }
-  const b = e.target.closest("[data-a]"); if (!b || !gerencia()) return;
+  const b = e.target.closest("[data-a]"); if (!b || !nivel) return;
   const art = b.closest(".res"), r = reservas.find(x => x.id === art.dataset.id); if (!r) return;
-  if (b.dataset.a === "abrir") return abrirDet(r);
+  if (b.dataset.a === "abrir") return gerencia() && abrirDet(r);
   if (b.dataset.a === "chegou" && !ocupados.has(r.id)) {
     ocupados.add(r.id); b.disabled = true;
     updateDoc(doc(COL, r.id), { status: stDe(r) === "chegou" ? "confirmada" : "chegou", atualizadoEm: Date.now(), atualizadoPor: eu.email })
